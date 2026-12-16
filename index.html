@@ -859,7 +859,19 @@ $('#litRun').addEventListener('click', async () => {
     done++;
     if (oaDead && coreDead) break;
   }
-  const srcs = [...works.values()];
+  // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
+  const byName = new Map();
+  for (const w of works.values()) {
+    const k = Eng.normKeep(w.name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const old = byName.get(k);
+    if (!old) { byName.set(k, w); continue; }
+    old.hits += w.hits;
+    if (w.pdfId && !old.pdfId) old.pdfId = w.pdfId;
+    if (w.wid && !old.wid) { old.wid = w.wid; old.xml = w.xml; old.hasXml = w.hasXml; }
+    if (!old.full && (w.full || w.text.length > old.text.length)) { old.text = w.text; old.full = w.full; }
+    if (!old.url && w.url) old.url = w.url;
+  }
+  const srcs = [...byName.values()];
   if (!srcs.length) { $('#litRun').disabled = false; status.textContent = notes.join(' · ') || 'Nicio lucrare găsită.'; $('#litRes').innerHTML = '<p class="empty">Nimic de comparat.</p>'; return; }
   const o = opts();
   // texte integrale: întâi PDF din CORE (gratuit), apoi XML din OpenAlex (0,01 $)
@@ -899,15 +911,22 @@ $('#litRun').addEventListener('click', async () => {
   const r = Eng.similarity(text, srcs, o);
   const nFull = srcs.filter((s) => s.full).length;
   status.textContent = `${done} fraze căutate · ${srcs.length} lucrări comparate (${nFull} cu text integral)` + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
-  const order = srcs.map((s, i) => ({ s, i, n: r.per[i], nn: r.near.filter((x) => x.si === i).length })).sort((a, b) => b.n - a.n || b.nn - a.nn);
+  const order = srcs.map((s, i) => {
+    const fs = r.frags.filter((f) => f.si === i);
+    return { s, i, n: r.per[i], nn: r.near.filter((x) => x.si === i).length, fs, mx: fs.reduce((a, f) => Math.max(a, f.len), 0) };
+  }).sort((a, b) => b.mx - a.mx || b.nn - a.nn || b.n - a.n);
   const hit = order.filter((x) => x.n || x.nn);
   const tag = (s) => `<span class="mut"> · ${s.origin}${s.full ? ', text integral' : ', rezumat'}</span>`;
   const link = (s) => (s.url ? `<a href="${esc(s.url)}">${esc(s.name)}</a>` : esc(s.name));
-  $('#litRes').innerHTML = `<div class="figs"><div class="fig"><b>${fmtP(r.cov)}</b><span>din text în fragmente identice cu lucrările găsite</span></div><div class="fig"><b>${r.near.length}</b><span>fraze parafrazate apropiat</span></div></div>` +
+  const longest = r.frags.reduce((a, f) => Math.max(a, f.len), 0);
+  $('#litRes').innerHTML = `<div class="figs"><div class="fig"><b>${fmtP(r.cov)}</b><span>din text în fragmente identice cu lucrările găsite</span></div><div class="fig"><b>${longest || 0}</b><span>cuvinte în cel mai lung fragment identic</span></div><div class="fig"><b>${r.near.length}</b><span>fraze parafrazate apropiat</span></div></div>` +
+    `<p class="mut">Fragmentele scurte (5–7 cuvinte) sunt de obicei expresii de domeniu, de tipul „global solar radiation and”. Merită atenție fragmentele lungi și frazele parafrazate.</p>` +
     (hit.length ? hit.map((x) => {
-      const fr = r.frags.filter((f) => f.si === x.i).slice(0, 5).map((f) => '„' + esc(cut(text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e), 200)) + '”').join(', ');
+      const cnt = new Map();
+      for (const f of x.fs) { const t = text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e); cnt.set(t, (cnt.get(t) || 0) + 1); }
+      const fr = [...cnt].sort((a, b) => b[0].length - a[0].length).slice(0, 6).map(([t, c]) => '„' + esc(cut(t, 200)) + '”' + (c > 1 ? ` ×${c}` : '')).join(', ');
       const nr = r.near.filter((n) => n.si === x.i).slice(0, 3).map((n) => `<p class="ex">Fraza ta: ${esc(cut(text.slice(n.sn.s, n.sn.e), 200))}<br>Sursa: ${esc(cut(x.s.text.slice(n.ssn.s, n.ssn.e), 200))} (${Math.round(n.d * 100)}%)</p>`).join('');
-      return `<div class="it"><h3><span>${link(x.s)}${tag(x.s)}</span><span class="n">${x.n} cuv. identice${x.nn ? ' · ' + x.nn + ' fraze apropiate' : ''}</span></h3>${fr ? `<p class="ex">${fr}</p>` : ''}${nr}</div>`;
+      return `<div class="it"><h3><span>${link(x.s)}${tag(x.s)}</span><span class="n">${x.mx ? 'max. ' + x.mx + ' cuv. la rând · ' : ''}${x.n} cuv. în total${x.nn ? ' · ' + x.nn + ' fraze apropiate' : ''}</span></h3>${fr ? `<p class="ex">${fr}</p>` : ''}${nr}</div>`;
     }).join('') : '<p class="empty">Nicio potrivire cu lucrările găsite.</p>') +
     `<details><summary>Toate lucrările comparate (${srcs.length})</summary>${srcs.map((s) => `<p class="ex">${link(s)}${tag(s)}</p>`).join('')}</details>` +
     `<details><summary>Frazele căutate (${qs.length})</summary>${qs.map((q) => `<p class="ex">${esc(cut(q.sentence, 220))}</p>`).join('')}</details>`;
