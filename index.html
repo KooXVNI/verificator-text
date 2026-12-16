@@ -205,7 +205,7 @@ const Eng = (() => {
 
   const tokenize = (text) => {
     const n = normKeep(text);
-    const re = /[\p{L}\p{N}]+(?:['\-][\p{L}\p{N}]+)*/gu;
+    const re = /[\p{L}\p{N}]+(?:(?:['\-]|(?<=\d)[.,](?=\d))[\p{L}\p{N}]+)*/gu;
     const t = [];
     let m;
     while ((m = re.exec(n))) t.push({ w: m[0], s: m.index, e: m.index + m[0].length });
@@ -487,14 +487,21 @@ const Eng = (() => {
     }
     const tc = titleCase(text, lg);
     out.push({ id: 'tc', lab: 'Titluri cu Majusculă La Fiecare Cuvânt', why: 'Stil englezesc; în română doar primul cuvânt și numele proprii au majusculă.', hits: tc, dens: (tc.length / words) * 1000, flag: tc.length > 0 });
-    const ST = sentences(text, T);
+    // doar frazele de text curgător: fără celule de tabel, titluri scurte, rânduri numerice
+    const ST = sentences(text, T).filter((s) => {
+      const n = s.b - s.a;
+      if (n < 4) return false;
+      let dig = 0;
+      for (let i = s.a; i < s.b; i++) if (/^[\d.,]+$/.test(T[i].w)) dig++;
+      return dig / n < 0.5 && /^[)\]"”»'%°]*[.!?]/.test(text.slice(s.e, s.e + 4));
+    });
     const lens = ST.map((s) => s.b - s.a);
     const mean = lens.reduce((a, b) => a + b, 0) / (lens.length || 1);
     const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / (lens.length || 1));
     const num = ST.filter((s) => /\d/.test(text.slice(s.s, s.e))).length;
     const flagged = out.filter((o) => o.flag);
     const nh = flagged.reduce((a, o) => a + o.hits.length, 0);
-    return { lg, words: T.length, items: out, lens, mean, sd, cv: mean ? sd / mean : 0, numShare: ST.length ? num / ST.length : 0, per1000: (nh / words) * 1000, nh };
+    return { lg, words: T.length, prose: ST.length, items: out, lens, mean, sd, cv: mean ? sd / mean : 0, numShare: ST.length ? num / ST.length : 0, per1000: (nh / words) * 1000, nh };
   };
 
   const absText = (inv) => {
@@ -545,7 +552,8 @@ const st = { sources: [], sample: false, last: null, nextId: 0 };
 const txt = $('#txt');
 
 // ---------- fișiere ----------
-const readFile = async (f) => {
+const readFile = async (f) => (await readRaw(f)).replace(/\r\n?/g, '\n');
+const readRaw = async (f) => {
   const n = f.name.toLowerCase();
   if (/\.(txt|md)$/.test(n)) return await f.text();
   if (n.endsWith('.docx')) {
@@ -607,6 +615,7 @@ const renderSources = () => {
     : '<li class="mut">Nicio sursă încă.</li>';
 };
 const addSource = (name, text, demo) => {
+  text = text.replace(/\r\n?/g, '\n');
   const T = Eng.tokenize(text);
   st.sources.push({ id: st.nextId++, name, text, T, words: T.length, demo: !!demo });
   renderSources();
@@ -736,7 +745,7 @@ const runAI = () => {
   $('#aPer').textContent = a.words ? a.per1000.toFixed(1) : '–';
   $('#aCv').textContent = a.lens.length > 2 ? a.cv.toFixed(2) : '–';
   $('#aNum').textContent = a.lens.length ? fmtP(a.numShare) : '–';
-  $('#aLang').textContent = `Limba detectată: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${nf(a.words)} cuvinte · ${a.lens.length} fraze · lungime medie ${a.mean.toFixed(1)} cuvinte.`;
+  $('#aLang').textContent = `Limba detectată: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${nf(a.words)} cuvinte · ${a.lens.length} fraze de text, fără tabele și titluri · lungime medie ${a.mean.toFixed(1)} cuvinte.`;
   const mx = Math.max(...a.lens, 1);
   $('#lens').innerHTML = a.lens.map((l) => `<i style="height:${(l / mx) * 100}%" title="${l} cuvinte"></i>`).join('');
   const items = a.items.filter((i) => i.hits.length).sort((x, y) => y.flag - x.flag || y.hits.length - x.hits.length);
