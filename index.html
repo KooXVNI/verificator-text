@@ -131,14 +131,14 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <section id="p-literatura" class="band" role="tabpanel" hidden><div class="wrap two">
 <div>
 <h2>Caută frazele în literatură</h2>
-<p>Aplicația alege fraze reprezentative din text, caută lucrări apropiate în OpenAlex, apoi compară textul tău cu rezumatele lor și cu textul integral al celor mai apropiate. Bazele sunt mai ales în engleză.</p>
+<p>Aplicația alege fraze reprezentative din text, caută lucrări apropiate în OpenAlex și CORE, apoi compară textul tău cu rezumatele lor și cu textul integral al celor mai apropiate. Bazele sunt mai ales în engleză.</p>
 <p class="mut">Contul OpenAlex gratuit nu cere card: dacă bugetul zilei se termină, căutarea se oprește până a doua zi, fără costuri. Cheile rămân doar în acest browser.</p>
 <div class="opts">
 <label class="ck"><input id="useOA" type="checkbox" checked> OpenAlex (titluri și rezumate)</label>
-<label class="ck"><input id="useCore" type="checkbox"> CORE (deocamdată blochează cererile din browser)</label>
-<label style="display:grid;gap:4px">Cheie API CORE<input id="coreKey" type="password" autocomplete="off"></label>
+<label class="ck"><input id="useCore" type="checkbox" checked> CORE (prin intermediarul tău de pe Cloudflare; PDF-urile sunt gratuite)</label>
+<label style="display:grid;gap:4px">Adresa intermediarului CORE<input id="coreProxy" type="url" placeholder="https://….workers.dev" autocomplete="off"></label>
 <label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>5</option><option selected>10</option><option>20</option></select></label>
-<p class="mut" style="margin:0">Pentru lucrările cele mai apropiate, aplicația descarcă din OpenAlex textul integral (acolo unde există) și compară lucrarea ta cu el. Fiecare text costă 0,01 $ din bugetul gratuit de 1 $/zi și cere cheia OpenAlex. O căutare costă 0,001 $.</p>
+<p class="mut" style="margin:0">Pentru lucrările cele mai apropiate, aplicația aduce textul integral și compară lucrarea ta cu el: întâi PDF-ul din CORE (gratuit), apoi, dacă lipsește, textul din OpenAlex (0,01 $ din bugetul gratuit de 1 $/zi, cere cheia OpenAlex). O căutare OpenAlex costă 0,001 $.</p>
 <label>Fraze căutate <select id="k"><option>5</option><option selected>10</option><option>15</option></select></label>
 <label style="display:grid;gap:4px">E-mail (opțional, recomandat de OpenAlex)<input id="mail" type="email" autocomplete="email"></label>
 <label style="display:grid;gap:4px">Cheie API OpenAlex (necesară pentru texte integrale)<input id="key" type="password" autocomplete="off"></label>
@@ -552,6 +552,19 @@ const st = { sources: [], sample: false, last: null, nextId: 0 };
 const txt = $('#txt');
 
 // ---------- fișiere ----------
+const pdfText = async (buf) => {
+  const lib = window.pdfjsLib;
+  if (!lib) throw new Error('nu s-a încărcat cititorul pentru PDF');
+  lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const doc = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+  let out = '';
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    for (const it of tc.items) out += it.str + (it.hasEOL ? '\n' : (it.str.endsWith(' ') ? '' : ' '));
+    out += '\n\n';
+  }
+  return out.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ');
+};
 const readFile = async (f) => (await readRaw(f)).replace(/\r\n?/g, '\n');
 const readRaw = async (f) => {
   const n = f.name.toLowerCase();
@@ -562,17 +575,7 @@ const readRaw = async (f) => {
     return r.value;
   }
   if (n.endsWith('.pdf')) {
-    const lib = window.pdfjsLib;
-    if (!lib) throw new Error('nu s-a încărcat cititorul pentru PDF');
-    lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-    const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-    let out = '';
-    for (let p = 1; p <= doc.numPages; p++) {
-      const tc = await (await doc.getPage(p)).getTextContent();
-      for (const it of tc.items) out += it.str + (it.hasEOL ? '\n' : (it.str.endsWith(' ') ? '' : ' '));
-      out += '\n\n';
-    }
-    out = out.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ');
+    const out = await pdfText(await f.arrayBuffer());
     if (out.trim().length < 20) throw new Error('PDF-ul nu are text (e scanat?)');
     return out;
   }
@@ -647,12 +650,12 @@ $('#srcAdd').addEventListener('click', () => {
 });
 
 // ---------- setări memorate ----------
-for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreKey', 'corekey'], ['#ft', 'ft']]) {
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft']]) {
   const el = $(id);
   el.value = LS.get(k, el.value);
   el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
 }
-for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore2']]) {
+for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore3']]) {
   const el = $(id);
   el.checked = LS.get(k, el.checked ? '1' : '0') === '1';
   el.addEventListener('change', () => { LS.set(k, el.checked ? '1' : '0'); stale(); });
@@ -781,7 +784,7 @@ const oaFetch = async (q, mail, key) => {
     items: (j.results || []).map((w) => {
       const cu = w.content_urls || {}, hc = w.has_content;
       return {
-        key: 'oa:' + w.id, origin: 'OpenAlex', full: false, hits: 1,
+        key: w.doi ? 'doi:' + String(w.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//, '').toLowerCase() : 'oa:' + w.id, origin: 'OpenAlex', full: false, hits: 1,
         wid: String(w.id || '').split('/').pop(),
         xml: safeUrl(cu.grobid_xml || cu['grobid-xml'] || cu.xml || ''),
         hasXml: hc && typeof hc === 'object' ? !!(hc.grobid_xml || hc['grobid-xml'] || hc.xml || hc.pdf) : null,
@@ -804,21 +807,30 @@ const teiText = (xml) => {
   }
   return (abs + '\n\n' + bt).trim();
 };
-const coreFetch = async (q, key) => {
-  const u = new URL('https://api.core.ac.uk/v3/search/works');
+const coreFetch = async (q, proxy) => {
+  const u = new URL(proxy.replace(/\/+$/, '') + '/search');
   u.searchParams.set('q', q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
-  u.searchParams.set('apiKey', key);
   const res = await fetch(u);
-  if (!res.ok) throw new Error(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheie greșită sau lipsă)' : res.status === 429 ? ' (prea multe cereri, încearcă peste un minut)' : ''));
+  if (!res.ok) throw new Error(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri, încearcă peste un minut)' : ''));
   const j = await res.json();
   return {
     items: (j.results || []).map((w) => {
+      const doi = String(w.doi || '').replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
+      const m = /\/download\/(\d+)\.pdf/.exec(w.downloadUrl || '');
       const full = typeof w.fullText === 'string' && w.fullText.length > 500;
-      const doi = (w.doi || '').replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
-      return { key: doi ? 'doi:' + doi.toLowerCase() : 'core:' + w.id, origin: 'CORE', full, name: `${w.title || 'Fără titlu'} (${w.yearPublished || 's.a.'})`, text: [w.title, w.abstract, full ? w.fullText.slice(0, 400000) : ''].filter(Boolean).join('. '), url: doi ? 'https://doi.org/' + doi : safeUrl('https://core.ac.uk/works/' + w.id) };
+      return { key: doi ? 'doi:' + doi.toLowerCase() : 'core:' + w.id, origin: 'CORE', full, hits: 1, pdfId: m ? m[1] : '', name: `${w.title || 'Fără titlu'} (${w.yearPublished || 's.a.'})`, text: [w.title, w.abstract, full ? w.fullText.slice(0, 400000) : ''].filter(Boolean).join('. '), url: doi ? 'https://doi.org/' + doi : safeUrl('https://core.ac.uk/works/' + w.id) };
     }),
   };
+};
+const mergeWork = (works, w) => {
+  const old = works.get(w.key);
+  if (!old) { works.set(w.key, w); return; }
+  old.hits++;
+  if (w.pdfId && !old.pdfId) old.pdfId = w.pdfId;
+  if (w.wid && !old.wid) { old.wid = w.wid; old.xml = w.xml; old.hasXml = w.hasXml; }
+  if (!old.full && (w.full || w.text.length > old.text.length)) { old.text = w.text; old.full = w.full; }
+  if (old.origin !== w.origin && !old.origin.includes(w.origin)) old.origin += ' + ' + w.origin;
 };
 $('#litRun').addEventListener('click', async () => {
   const text = txt.value;
@@ -826,21 +838,22 @@ $('#litRun').addEventListener('click', async () => {
   const qs = Eng.queries(text, +$('#k').value);
   if (!qs.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 12 cuvinte.'; return; }
   const useOA = $('#useOA').checked, useCore = $('#useCore').checked;
-  const coreKey = $('#coreKey').value.trim();
+  const proxy = $('#coreProxy').value.trim();
   const notes = [];
-  if (useCore && !coreKey) notes.push('CORE sărit: lipsește cheia');
-  if (!useOA && !(useCore && coreKey)) { status.textContent = 'Alege cel puțin o bază de date (și pune cheia pentru CORE).'; return; }
+  if (useCore && !/^https:\/\//.test(proxy)) notes.push('CORE sărit: lipsește adresa intermediarului');
+  const coreOn = useCore && /^https:\/\//.test(proxy);
+  if (!useOA && !coreOn) { status.textContent = 'Alege cel puțin o bază de date (pentru CORE pune adresa intermediarului).'; return; }
   const works = new Map();
-  let cost = 0, done = 0, oaDead = !useOA, coreDead = !(useCore && coreKey);
+  let cost = 0, done = 0, oaDead = !useOA, coreDead = !coreOn;
   $('#litRun').disabled = true;
   for (const q of qs) {
     status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite`;
     if (!oaDead) {
-      try { const r = await oaFetch(q.q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; for (const w of r.items) { const old = works.get(w.key); if (old) old.hits++; else works.set(w.key, w); } }
+      try { const r = await oaFetch(q.q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; for (const w of r.items) mergeWork(works, w); }
       catch (e) { oaDead = true; notes.push(e instanceof TypeError ? 'OpenAlex inaccesibil de aici (conexiune blocată)' : e.message); }
     }
     if (!coreDead) {
-      try { const r = await coreFetch(q.q, coreKey); for (const w of r.items) { const old = works.get(w.key); if (!old || (w.full && !old.full)) works.set(w.key, w); } }
+      try { const r = await coreFetch(q.q, proxy); for (const w of r.items) mergeWork(works, w); }
       catch (e) { coreDead = true; notes.push(e instanceof TypeError ? 'CORE inaccesibil de aici (conexiune blocată)' : e.message); }
     }
     done++;
@@ -849,28 +862,37 @@ $('#litRun').addEventListener('click', async () => {
   const srcs = [...works.values()];
   if (!srcs.length) { $('#litRun').disabled = false; status.textContent = notes.join(' · ') || 'Nicio lucrare găsită.'; $('#litRes').innerHTML = '<p class="empty">Nimic de comparat.</p>'; return; }
   const o = opts();
-  // texte integrale din OpenAlex pentru lucrările cele mai apropiate
+  // texte integrale: întâi PDF din CORE (gratuit), apoi XML din OpenAlex (0,01 $)
   const nFT = +$('#ft').value, oaKey = $('#key').value.trim();
+  const oaFT = useOA && !!oaKey;
   let got = 0;
-  if (nFT && !oaKey && useOA) notes.push('texte integrale sărite: lipsește cheia OpenAlex');
-  if (nFT && oaKey && useOA) {
+  if (nFT && useOA && !oaKey && !coreOn) notes.push('texte integrale sărite: lipsește cheia OpenAlex');
+  if (nFT && (oaFT || coreOn)) {
     const r0 = Eng.similarity(text, srcs, o);
     const cands = srcs.map((s, i) => ({ s, sc: 10 * r0.per[i] + 20 * r0.near.filter((x) => x.si === i).length + s.hits }))
-      .filter((x) => x.s.origin === 'OpenAlex' && x.s.hasXml !== false && x.s.wid)
+      .filter((x) => !x.s.full && ((coreOn && x.s.pdfId) || (oaFT && x.s.wid && x.s.hasXml !== false)))
       .sort((a, b) => b.sc - a.sc).slice(0, nFT);
-    let k = 0;
+    let k = 0, coreBlocked = false, oaBlocked = false;
     for (const c of cands) {
       k++;
       status.textContent = `Descarc textul integral ${k} din ${cands.length} · ${got} reușite`;
-      try {
-        const u = new URL(c.s.xml || `https://content.openalex.org/works/${encodeURIComponent(c.s.wid)}.grobid-xml`);
-        u.searchParams.set('api_key', oaKey);
-        const res = await fetch(u);
-        if (res.status === 429) { notes.push('bugetul zilnic gratuit s-a terminat la textele integrale'); break; }
-        if (!res.ok) continue;
-        const t = teiText(await res.text());
-        if (t.length > 500) { c.s.text = c.s.name + '. ' + t; c.s.full = true; c.s.T = null; got++; cost += 0.01; }
-      } catch (e) { notes.push('textele integrale nu se pot descărca din browser (conexiune blocată)'); break; }
+      let t = '';
+      if (coreOn && c.s.pdfId && !coreBlocked) {
+        try {
+          const res = await fetch(proxy.replace(/\/+$/, '') + '/pdf?id=' + encodeURIComponent(c.s.pdfId));
+          if (res.ok) t = await pdfText(await res.arrayBuffer());
+        } catch (e) { if (e instanceof TypeError) { coreBlocked = true; notes.push('PDF-urile CORE nu au putut fi aduse prin intermediar'); } }
+      }
+      if (t.length < 500 && oaFT && c.s.wid && c.s.hasXml !== false && !oaBlocked) {
+        try {
+          const u = new URL(c.s.xml || `https://content.openalex.org/works/${encodeURIComponent(c.s.wid)}.grobid-xml`);
+          u.searchParams.set('api_key', oaKey);
+          const res = await fetch(u);
+          if (res.status === 429) { notes.push('bugetul zilnic OpenAlex s-a terminat la textele integrale'); oaBlocked = true; }
+          else if (res.ok) { t = teiText(await res.text()); if (t.length > 500) cost += 0.01; }
+        } catch (e) { oaBlocked = true; notes.push('textele integrale OpenAlex nu se pot descărca din browser (conexiune blocată)'); }
+      }
+      if (t.length > 500) { c.s.text = c.s.name + '. ' + t.slice(0, 400000); c.s.full = true; c.s.T = null; got++; }
     }
   }
   $('#litRun').disabled = false;
