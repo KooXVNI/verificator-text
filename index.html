@@ -131,15 +131,17 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <section id="p-literatura" class="band" role="tabpanel" hidden><div class="wrap two">
 <div>
 <h2>Caută frazele în literatură</h2>
-<p>Aplicația alege fraze reprezentative din text, caută lucrări apropiate în OpenAlex și CORE și compară textul tău cu ce găsește: rezumate din OpenAlex, text integral din CORE acolo unde există. Bazele sunt mai ales în engleză.</p>
-<p class="mut">OpenAlex merge și fără cheie, cu un buget zilnic mic (o cheie gratuită îl mărește de 10 ori). CORE cere cheia ta gratuită. Cheile rămân doar în acest browser.</p>
+<p>Aplicația alege fraze reprezentative din text, caută lucrări apropiate în OpenAlex, apoi compară textul tău cu rezumatele lor și cu textul integral al celor mai apropiate. Bazele sunt mai ales în engleză.</p>
+<p class="mut">Contul OpenAlex gratuit nu cere card: dacă bugetul zilei se termină, căutarea se oprește până a doua zi, fără costuri. Cheile rămân doar în acest browser.</p>
 <div class="opts">
 <label class="ck"><input id="useOA" type="checkbox" checked> OpenAlex (titluri și rezumate)</label>
-<label class="ck"><input id="useCore" type="checkbox" checked> CORE (text integral, acolo unde există)</label>
+<label class="ck"><input id="useCore" type="checkbox"> CORE (deocamdată blochează cererile din browser)</label>
 <label style="display:grid;gap:4px">Cheie API CORE<input id="coreKey" type="password" autocomplete="off"></label>
+<label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>5</option><option selected>10</option><option>20</option></select></label>
+<p class="mut" style="margin:0">Pentru lucrările cele mai apropiate, aplicația descarcă din OpenAlex textul integral (acolo unde există) și compară lucrarea ta cu el. Fiecare text costă 0,01 $ din bugetul gratuit de 1 $/zi și cere cheia OpenAlex. O căutare costă 0,001 $.</p>
 <label>Fraze căutate <select id="k"><option>5</option><option selected>10</option><option>15</option></select></label>
 <label style="display:grid;gap:4px">E-mail (opțional, recomandat de OpenAlex)<input id="mail" type="email" autocomplete="email"></label>
-<label style="display:grid;gap:4px">Cheie API OpenAlex (opțional)<input id="key" type="password" autocomplete="off"></label>
+<label style="display:grid;gap:4px">Cheie API OpenAlex (necesară pentru texte integrale)<input id="key" type="password" autocomplete="off"></label>
 </div>
 <button id="litRun" class="go" type="button">Caută în OpenAlex</button>
 <p id="litStatus" class="mut" role="status"></p>
@@ -318,6 +320,16 @@ const Eng = (() => {
     return s;
   };
 
+  const bigrams = (T, a, b) => {
+    const s = new Set();
+    for (let i = a; i < b - 1; i++) {
+      const x = T[i].w, y = T[i + 1].w;
+      if (STOP.has(x) && STOP.has(y)) continue;
+      s.add(stem(x) + ' ' + stem(y));
+    }
+    return s;
+  };
+
   // Fraze apropiate (parafrazare cu aceleași cuvinte de conținut), coeficient Dice
   const near = (txt, T, sources, opt, covered) => {
     const ST = sentences(txt, T);
@@ -345,11 +357,23 @@ const Eng = (() => {
       if (A.size < 5) continue;
       const cnt = new Map();
       for (const w of A) { const l = inv.get(w); if (l) for (const id of l) cnt.set(id, (cnt.get(id) || 0) + 1); }
-      let best = null;
+      const cand = [];
       for (const [id, c] of cnt) {
         if (c < 5) continue;
         const d = (2 * c) / (A.size + srcS[id].n);
-        if (d >= opt.thr && (!best || d > best.d)) best = { id, d, c };
+        if (d >= opt.thr) cand.push({ id, d, c });
+      }
+      cand.sort((x, y) => y.d - x.d);
+      // pe lângă cuvinte comune, cere cel puțin 3 perechi de cuvinte consecutive comune
+      // (altfel e doar același vocabular de domeniu, nu parafrazare)
+      const BA = bigrams(T, sn.a, sn.b);
+      let best = null;
+      for (const c of cand.slice(0, 20)) {
+        const o = srcS[c.id];
+        const BB = bigrams(sources[o.si].T, o.sn.a, o.sn.b);
+        let k = 0;
+        for (const b of BA) if (BB.has(b)) k++;
+        if (k >= 3) { best = c; break; }
       }
       if (best) {
         const o = srcS[best.id];
@@ -614,12 +638,12 @@ $('#srcAdd').addEventListener('click', () => {
 });
 
 // ---------- setări memorate ----------
-for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreKey', 'corekey']]) {
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreKey', 'corekey'], ['#ft', 'ft']]) {
   const el = $(id);
   el.value = LS.get(k, el.value);
   el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
 }
-for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore']]) {
+for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore2']]) {
   const el = $(id);
   el.checked = LS.get(k, el.checked ? '1' : '0') === '1';
   el.addEventListener('change', () => { LS.set(k, el.checked ? '1' : '0'); stale(); });
@@ -730,19 +754,46 @@ $('#aiRun').addEventListener('click', runAI);
 // ---------- Literatură: OpenAlex + CORE ----------
 const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : '');
 const oaFetch = async (q, mail, key) => {
-  const u = new URL('https://api.openalex.org/works');
-  u.searchParams.set('search', q);
-  u.searchParams.set('per_page', '5');
-  u.searchParams.set('select', 'id,doi,display_name,publication_year,abstract_inverted_index');
-  if (mail) u.searchParams.set('mailto', mail);
-  if (key) u.searchParams.set('api_key', key);
-  const res = await fetch(u);
-  if (!res.ok) throw new Error(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic; cheia gratuită îl mărește)' : ''));
+  const mk = (sel) => {
+    const u = new URL('https://api.openalex.org/works');
+    u.searchParams.set('search', q);
+    u.searchParams.set('per_page', '5');
+    if (sel) u.searchParams.set('select', 'id,doi,display_name,publication_year,abstract_inverted_index,has_content,content_urls');
+    if (mail) u.searchParams.set('mailto', mail);
+    if (key) u.searchParams.set('api_key', key);
+    return u;
+  };
+  let res = await fetch(mk(true));
+  if (res.status === 400) res = await fetch(mk(false));
+  if (!res.ok) throw new Error(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic gratuit; se reface la 02:00, ora României)' : ''));
   const j = await res.json();
   return {
-    cost: j.meta && typeof j.meta.cost_usd === 'number' ? j.meta.cost_usd : 0,
-    items: (j.results || []).map((w) => ({ key: 'oa:' + w.id, origin: 'OpenAlex', full: false, name: `${w.display_name || 'Fără titlu'} (${w.publication_year || 's.a.'})`, text: (w.display_name || '') + '. ' + Eng.absText(w.abstract_inverted_index), url: safeUrl(w.doi) || safeUrl(w.id) })),
+    cost: j.meta && typeof j.meta.cost_usd === 'number' ? j.meta.cost_usd : 0.001,
+    items: (j.results || []).map((w) => {
+      const cu = w.content_urls || {}, hc = w.has_content;
+      return {
+        key: 'oa:' + w.id, origin: 'OpenAlex', full: false, hits: 1,
+        wid: String(w.id || '').split('/').pop(),
+        xml: safeUrl(cu.grobid_xml || cu['grobid-xml'] || cu.xml || ''),
+        hasXml: hc && typeof hc === 'object' ? !!(hc.grobid_xml || hc['grobid-xml'] || hc.xml || hc.pdf) : null,
+        name: `${w.display_name || 'Fără titlu'} (${w.publication_year || 's.a.'})`,
+        text: (w.display_name || '') + '. ' + Eng.absText(w.abstract_inverted_index),
+        url: safeUrl(w.doi) || safeUrl(w.id),
+      };
+    }),
   };
+};
+const teiText = (xml) => {
+  const d = new DOMParser().parseFromString(xml, 'application/xml');
+  const clean = (n) => n.textContent.replace(/\s+/g, ' ').trim();
+  const abs = [...d.getElementsByTagName('abstract')].map(clean).join('\n\n');
+  const body = d.getElementsByTagName('body')[0];
+  let bt = '';
+  if (body) {
+    const ps = [...body.getElementsByTagName('p')];
+    bt = ps.length ? ps.map(clean).join('\n\n') : clean(body);
+  }
+  return (abs + '\n\n' + bt).trim();
 };
 const coreFetch = async (q, key) => {
   const u = new URL('https://api.core.ac.uk/v3/search/works');
@@ -776,7 +827,7 @@ $('#litRun').addEventListener('click', async () => {
   for (const q of qs) {
     status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite`;
     if (!oaDead) {
-      try { const r = await oaFetch(q.q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; for (const w of r.items) if (!works.has(w.key)) works.set(w.key, w); }
+      try { const r = await oaFetch(q.q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; for (const w of r.items) { const old = works.get(w.key); if (old) old.hits++; else works.set(w.key, w); } }
       catch (e) { oaDead = true; notes.push(e instanceof TypeError ? 'OpenAlex inaccesibil de aici (conexiune blocată)' : e.message); }
     }
     if (!coreDead) {
@@ -786,13 +837,37 @@ $('#litRun').addEventListener('click', async () => {
     done++;
     if (oaDead && coreDead) break;
   }
-  $('#litRun').disabled = false;
   const srcs = [...works.values()];
-  if (!srcs.length) { status.textContent = notes.join(' · ') || 'Nicio lucrare găsită.'; $('#litRes').innerHTML = '<p class="empty">Nimic de comparat.</p>'; return; }
+  if (!srcs.length) { $('#litRun').disabled = false; status.textContent = notes.join(' · ') || 'Nicio lucrare găsită.'; $('#litRes').innerHTML = '<p class="empty">Nimic de comparat.</p>'; return; }
   const o = opts();
+  // texte integrale din OpenAlex pentru lucrările cele mai apropiate
+  const nFT = +$('#ft').value, oaKey = $('#key').value.trim();
+  let got = 0;
+  if (nFT && !oaKey && useOA) notes.push('texte integrale sărite: lipsește cheia OpenAlex');
+  if (nFT && oaKey && useOA) {
+    const r0 = Eng.similarity(text, srcs, o);
+    const cands = srcs.map((s, i) => ({ s, sc: 10 * r0.per[i] + 20 * r0.near.filter((x) => x.si === i).length + s.hits }))
+      .filter((x) => x.s.origin === 'OpenAlex' && x.s.hasXml !== false && x.s.wid)
+      .sort((a, b) => b.sc - a.sc).slice(0, nFT);
+    let k = 0;
+    for (const c of cands) {
+      k++;
+      status.textContent = `Descarc textul integral ${k} din ${cands.length} · ${got} reușite`;
+      try {
+        const u = new URL(c.s.xml || `https://content.openalex.org/works/${encodeURIComponent(c.s.wid)}.grobid-xml`);
+        u.searchParams.set('api_key', oaKey);
+        const res = await fetch(u);
+        if (res.status === 429) { notes.push('bugetul zilnic gratuit s-a terminat la textele integrale'); break; }
+        if (!res.ok) continue;
+        const t = teiText(await res.text());
+        if (t.length > 500) { c.s.text = c.s.name + '. ' + t; c.s.full = true; c.s.T = null; got++; cost += 0.01; }
+      } catch (e) { notes.push('textele integrale nu se pot descărca din browser (conexiune blocată)'); break; }
+    }
+  }
+  $('#litRun').disabled = false;
   const r = Eng.similarity(text, srcs, o);
   const nFull = srcs.filter((s) => s.full).length;
-  status.textContent = `${done} fraze căutate · ${srcs.length} lucrări comparate (${nFull} cu text integral)` + (cost ? ` · cost OpenAlex: ${cost.toFixed(4)} $` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
+  status.textContent = `${done} fraze căutate · ${srcs.length} lucrări comparate (${nFull} cu text integral)` + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
   const order = srcs.map((s, i) => ({ s, i, n: r.per[i], nn: r.near.filter((x) => x.si === i).length })).sort((a, b) => b.n - a.n || b.nn - a.nn);
   const hit = order.filter((x) => x.n || x.nn);
   const tag = (s) => `<span class="mut"> · ${s.origin}${s.full ? ', text integral' : ', rezumat'}</span>`;
