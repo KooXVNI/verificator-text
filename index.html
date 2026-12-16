@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificator de text</title>
+<meta name="claude:search" content="Instrument de verificare a textelor științifice, în română și engleză. Compară un text cu sursele încărcate și colorează fragmentele identice și frazele parafrazate apropiat, caută frazele în rezumatele din OpenAlex și semnalează tipare de scris specifice textelor generate de AI. Seamănă cu un verificator de plagiat sau de similitudine; rulează în browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e7e9ee);--mut:light-dark(#555c6b,#9ba2af);--line:light-dark(#d8dbe2,#2b303b);--pane:light-dark(#f3f5f9,#171b23);--pr:light-dark(#0b4f8a,#79b2ea);--prb:light-dark(#0b4f8a,#0c2f52);--cr:light-dark(#c1121f,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0 0 .4em}h2{font-size:clamp(22px,3vw,28px)}h3{font-size:18px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pane);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.go{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#0f1217);font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+textarea{width:100%;resize:vertical;line-height:1.5}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.mut{color:var(--mut);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+pre,.scroll{overflow-x:auto}a{color:var(--pr)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--prb);color:#fff}header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}header p{margin:.5em 0 0;max-width:68ch;color:#dbe7f5}
+</style>
+<header class="band"><div class="wrap">
+<h1>Verificator de text</h1>
+<p>Similitudine cu sursele tale, căutare în rezumatele din literatură și tipare de scris AI. Textele rămân în browser; doar fila Literatură trimite cuvinte-cheie din câteva fraze către OpenAlex și CORE.</p>
+</div></header>
+
+<style>
+#in{border-bottom:1px solid var(--line)}#txt{min-height:200px}
+.lbl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#sample{color:var(--cr);font-size:14px}
+.err{color:var(--cr);font-size:14px}
+</style>
+<section id="in" class="band"><div class="wrap">
+<div class="lbl"><h2 style="margin:0">Textul verificat</h2><span id="txtInfo" class="mut"></span></div>
+<textarea id="txt" spellcheck="false" aria-label="Textul verificat" placeholder="Lipește aici textul sau încarcă un fișier .docx, .pdf, .txt"></textarea>
+<div class="row" style="margin-top:10px">
+<label class="btn file">Încarcă .docx / .pdf / .txt<input id="txtFile" type="file" accept=".docx,.pdf,.txt,.md"></label>
+<button id="clr" type="button">Golește</button>
+<span id="sample" hidden></span>
+<span id="txtErr" class="err" role="status"></span>
+</div>
+</div></section>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,16px)}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;white-space:nowrap;flex:none;font-weight:600;color:var(--mut)}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cr)}
+</style>
+<nav><div class="wrap" role="tablist">
+<button role="tab" id="t-similitudine" data-p="similitudine" aria-selected="true">Similitudine</button>
+<button role="tab" id="t-literatura" data-p="literatura" aria-selected="false">Literatură (OpenAlex)</button>
+<button role="tab" id="t-tipare" data-p="tipare" aria-selected="false">Tipare AI</button>
+</div></nav>
+
+<style>
+.two{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.src{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.src li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;background:var(--pane);border-radius:8px}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}.src .nm{flex:1;overflow-wrap:anywhere}.src button{min-height:36px;font-size:14px}
+details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--pr);font-weight:600}
+.opts{display:grid;gap:10px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:10px}
+.opts label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.opts label.ck{flex-wrap:nowrap;align-items:flex-start}.ck input{flex:none;margin-top:3px}.opts input[type=checkbox]{width:20px;height:20px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-bottom:22px}
+.fig b{display:block;font-size:clamp(34px,5vw,46px);line-height:1;color:var(--cr);font-weight:600}.fig span{font-size:14px;color:var(--mut)}
+.bars{display:grid;gap:8px;margin-bottom:22px}.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:3px;min-width:2px}.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pane);border-radius:10px;padding:16px;max-height:70vh;overflow-y:auto;font-size:16px;line-height:1.7}
+.hl mark{background:color-mix(in srgb,var(--c) 22%,transparent);color:inherit;border-bottom:2px solid var(--c);border-radius:2px}
+.hl .x{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 40%,transparent)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:400}
+.pair{display:grid;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}@media(min-width:700px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 5em}}
+.pair p{margin:0}.pair small{display:block;color:var(--mut);font-size:13px}.pct{font-weight:600;color:var(--pr);font-size:20px}
+.empty{color:var(--mut);padding:10px 0}
+</style>
+<main>
+<section id="p-similitudine" class="band" role="tabpanel"><div class="wrap two">
+<div>
+<h2>Surse de comparat</h2>
+<p class="mut">Articolele din care ai citit, lucrările tale publicate (ca să prinzi reluările), textul unui coleg. Oricâte.</p>
+<ul id="srcList" class="src"></ul>
+<div class="row">
+<label class="btn file">Adaugă fișiere sursă<input id="srcFile" type="file" multiple accept=".docx,.pdf,.txt,.md"></label>
+<span id="srcErr" class="err" role="status"></span>
+</div>
+<details open><summary>Lipește o sursă ca text</summary>
+<div style="display:grid;gap:8px">
+<input id="srcName" type="text" placeholder="Nume (ex. Stoli et al. 2022)" aria-label="Numele sursei">
+<textarea id="srcTxt" rows="6" aria-label="Textul sursei" placeholder="Textul sursei"></textarea>
+<div><button id="srcAdd" type="button">Adaugă sursa</button></div>
+</div></details>
+<div class="opts">
+<label>Semnalează potriviri de la <input id="n" type="number" min="3" max="15" value="5" style="width:5em"> cuvinte consecutive identice</label>
+<label class="ck"><input id="q" type="checkbox" checked> Exclude citatele între ghilimele</label>
+<label class="ck"><input id="b" type="checkbox" checked> Exclude bibliografia (după titlul Bibliografie / Referințe / References)</label>
+<label>Fraze parafrazate apropiat, prag
+<select id="thr"><option value="0.45">sensibil (45%)</option><option value="0.55" selected>normal (55%)</option><option value="0.65">strict (65%)</option></select></label>
+</div>
+<div class="row"><button id="run" class="go" type="button">Verifică similitudinea</button><button id="copy" type="button">Copiază raportul</button><span id="copyMsg" class="mut" role="status"></span></div>
+</div>
+<div id="res">
+<div class="figs">
+<div class="fig"><b id="fCov">–</b><span id="fCovL">din text în fragmente identice</span></div>
+<div class="fig"><b id="fLong">–</b><span>în fragmente de 25+ cuvinte</span></div>
+<div class="fig"><b id="fNear">–</b><span>fraze parafrazate apropiat</span></div>
+</div>
+<div id="bars" class="bars"></div>
+<h3>Textul, cu potrivirile colorate după sursă</h3>
+<p class="mut" id="hlNote"></p>
+<div id="hl" class="hl"></div>
+<h3 style="margin-top:28px">Fragmente identice</h3>
+<div id="frags"></div>
+<h3 style="margin-top:28px">Fraze parafrazate apropiat</h3>
+<p class="mut">Aceleași cuvinte de conținut, ordine sau legături schimbate. Aici reformularea n-a fost completă.</p>
+<div id="near"></div>
+</div>
+</div></section>
+
+<section id="p-literatura" class="band" role="tabpanel" hidden><div class="wrap two">
+<div>
+<h2>Caută frazele în literatură</h2>
+<p>Aplicația alege fraze reprezentative din text, caută lucrări apropiate în OpenAlex și CORE și compară textul tău cu ce găsește: rezumate din OpenAlex, text integral din CORE acolo unde există. Bazele sunt mai ales în engleză.</p>
+<p class="mut">OpenAlex merge și fără cheie, cu un buget zilnic mic (o cheie gratuită îl mărește de 10 ori). CORE cere cheia ta gratuită. Cheile rămân doar în acest browser.</p>
+<div class="opts">
+<label class="ck"><input id="useOA" type="checkbox" checked> OpenAlex (titluri și rezumate)</label>
+<label class="ck"><input id="useCore" type="checkbox" checked> CORE (text integral, acolo unde există)</label>
+<label style="display:grid;gap:4px">Cheie API CORE<input id="coreKey" type="password" autocomplete="off"></label>
+<label>Fraze căutate <select id="k"><option>5</option><option selected>10</option><option>15</option></select></label>
+<label style="display:grid;gap:4px">E-mail (opțional, recomandat de OpenAlex)<input id="mail" type="email" autocomplete="email"></label>
+<label style="display:grid;gap:4px">Cheie API OpenAlex (opțional)<input id="key" type="password" autocomplete="off"></label>
+</div>
+<button id="litRun" class="go" type="button">Caută în OpenAlex</button>
+<p id="litStatus" class="mut" role="status"></p>
+</div>
+<div id="litRes"><p class="empty">Rezultatele apar aici după căutare.</p></div>
+</div></section>
+
+<style>
+.lens{display:flex;align-items:flex-end;gap:1px;height:130px;border-bottom:1px solid var(--line);margin:6px 0 4px}
+.lens i{flex:1 1 0;background:var(--pr);border-radius:2px 2px 0 0;min-height:2px}
+.it{padding:12px 0;border-bottom:1px solid var(--line)}.it h3{margin:0;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.it .n{color:var(--cr)}.it.off .n{color:var(--mut)}.it p{margin:4px 0 0}.ex{font-size:14px;color:var(--mut)}
+.hl mark.a{--c:var(--cr)}
+</style>
+<section id="p-tipare" class="band" role="tabpanel" hidden><div class="wrap two">
+<div>
+<h2>Tipare de scris AI</h2>
+<p>Caută formulele, cuvintele și ritmul tipice textelor generate, din lista ta pentru română și engleză. Nu dă un „procent de AI”: detectoarele de acest fel greșesc des, iar pe română și mai des. Fiecare semnal are explicația lui; decizi tu dacă rescrii.</p>
+<div class="figs">
+<div class="fig"><b id="aPer">–</b><span>tipare semnalate la 1000 de cuvinte</span></div>
+<div class="fig"><b id="aCv">–</b><span>variația lungimii frazelor (CV)</span></div>
+<div class="fig"><b id="aNum">–</b><span>fraze cu cifre (date concrete)</span></div>
+</div>
+<p class="mut" id="aLang"></p>
+<h3>Lungimea frazelor, în ordine</h3>
+<div id="lens" class="lens" aria-label="Lungimea fiecărei fraze"></div>
+<p class="mut">Coloane de înălțimi apropiate = ritm uniform (semnal slab de text generat). Textul scris de om alternează mai mult frazele scurte cu cele lungi.</p>
+<button id="aiRun" class="go" type="button">Reanalizează</button>
+</div>
+<div>
+<div id="aiList"></div>
+<h3 style="margin-top:28px">Textul, cu tiparele marcate</h3>
+<div id="aiHl" class="hl"></div>
+</div>
+</div></section>
+</main>
+
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap mut">
+Similitudine nu înseamnă plagiat: citările corecte, termenii tehnici și denumirile științifice se potrivesc inevitabil. Indicatorii AI sunt orientativi, nu dovezi. Versiune de test.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"></script>
+<script>
+const Eng = (() => {
+  // Normalizare care păstrează lungimea: litere mici, fără diacritice (ș/ş/s, ț/ţ/t, ă/a ...)
+  const normKeep = (text) => {
+    let o = '';
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      let l = c.toLowerCase();
+      if (l.length !== 1) l = c;
+      const d = l.normalize('NFD');
+      let b = d.length ? d[0] : l;
+      if (b === '’' || b === 'ʼ') b = "'";
+      o += b;
+    }
+    return o;
+  };
+
+  const tokenize = (text) => {
+    const n = normKeep(text);
+    const re = /[\p{L}\p{N}]+(?:['\-][\p{L}\p{N}]+)*/gu;
+    const t = [];
+    let m;
+    while ((m = re.exec(n))) t.push({ w: m[0], s: m.index, e: m.index + m[0].length });
+    return t;
+  };
+
+  const ABBR = new Set(['al', 'nr', 'ex', 'fig', 'sp', 'spp', 'var', 'cca', 'cf', 'etc', 'vs', 'dr', 'prof', 'conf', 'lect', 'ing', 'pag', 'p', 'pp', 'vol', 'ed', 'eds', 'tab', 'resp', 'aprox', 'max', 'min', 'subsp', 'cv', 'mill', 'l', 'e.g', 'i.e', 'st', 'mr', 'mrs']);
+
+  // Fraze: limitele dintre tokeni, după . ! ? urmate de spațiu, sau paragraf gol
+  const sentences = (text, T) => {
+    const out = [];
+    let a = 0;
+    for (let i = 0; i < T.length; i++) {
+      const last = i === T.length - 1;
+      let br = last;
+      if (!last) {
+        const gap = text.slice(T[i].e, T[i + 1].s);
+        if (/\n[ \t]*\n/.test(gap)) br = true;
+        else if (/\n/.test(gap) && !/[,;:\-–]\s*$/.test(gap)) {
+          // rând scurt fără punctuație finală urmat de majusculă = titlu
+          const ls = text.lastIndexOf('\n', T[i].s) + 1;
+          const nx = text.slice(T[i + 1].s, T[i + 1].s + 1);
+          br = T[i].e - ls <= 80 && nx !== nx.toLowerCase() && !/[,;:]/.test(gap);
+        }
+        else if (/^[)\]"”»']*[.!?]/.test(gap) && /\s/.test(gap)) {
+          const w = T[i].w;
+          const abbr = gap[0] === '.' && (ABBR.has(w) || (w.length === 1 && /[,;]/.test(gap)));
+          br = !abbr;
+        }
+      }
+      if (br) {
+        out.push({ a, b: i + 1, s: T[a].s, e: T[i].e });
+        a = i + 1;
+      }
+    }
+    return out;
+  };
+
+  const quoteSpans = (text) => {
+    const sp = [];
+    const re = /„[^”“"\n]{1,3000}[”“"]|“[^”\n]{1,3000}”|"[^"\n]{1,3000}"|«[^»\n]{1,3000}»/g;
+    let m;
+    while ((m = re.exec(text))) sp.push([m.index, m.index + m[0].length]);
+    return sp;
+  };
+
+  const bibStart = (text) => {
+    const n = normKeep(text);
+    const re = /^[ \t]*(?:\d+\.?[ \t]*)?(?:bibliografie(?: selectiva)?|referinte(?: bibliografice)?|references|literature cited|bibliography|literatura(?: citata)?)[ \t]*:?[ \t]*$/gim;
+    let m, last = -1;
+    while ((m = re.exec(n))) if (m.index > n.length * 0.2) last = m.index;
+    return last;
+  };
+
+  // Tokeni excluși (citate între ghilimele, bibliografie)
+  const maskFor = (text, T, opt) => {
+    const mask = new Uint8Array(T.length);
+    if (opt.quotes) {
+      const sp = quoteSpans(text);
+      let k = 0;
+      for (let i = 0; i < T.length; i++) {
+        while (k < sp.length && sp[k][1] <= T[i].s) k++;
+        if (k < sp.length && T[i].s >= sp[k][0] && T[i].e <= sp[k][1]) mask[i] = 1;
+      }
+    }
+    if (opt.bib) {
+      const b = bibStart(text);
+      if (b >= 0) for (let i = 0; i < T.length; i++) if (T[i].s >= b) mask[i] = 1;
+    }
+    return mask;
+  };
+
+  // Fragmente identice maxime de cel puțin N cuvinte între text (T) și sursă (S)
+  const exact = (T, S, N, mask) => {
+    const tw = T.map((x, i) => (mask && mask[i] ? '\u0000' + i : x.w));
+    const sw = S.map((x) => x.w);
+    const idx = new Map();
+    for (let j = 0; j + N <= sw.length; j++) {
+      const k = sw.slice(j, j + N).join(' ');
+      let a = idx.get(k);
+      if (!a) idx.set(k, (a = []));
+      if (a.length < 64) a.push(j);
+    }
+    const fr = [];
+    let end = -1;
+    for (let i = 0; i + N <= tw.length; i++) {
+      if (i + N <= end) continue;
+      const a = idx.get(tw.slice(i, i + N).join(' '));
+      if (!a) continue;
+      let best = 0, bj = -1;
+      for (const j of a) {
+        let L = N;
+        while (i + L < tw.length && j + L < sw.length && tw[i + L] === sw[j + L]) L++;
+        if (L > best) { best = L; bj = j; }
+      }
+      if (i + best > end) { fr.push({ i, j: bj, len: best }); end = i + best; }
+    }
+    return fr;
+  };
+
+  const STOP = new Set(('a ai al ale alt alta altor am ar are as asa asta aceasta acest aceste acestea acestei acestor acesta acel acea acei acele acolo acum adica ai aia aici al ale alte am ar are as au avea aveau avut ca cand care cat cate catre ce cea cei cel cele ceva chiar cu cum da daca dar de deci decat deja desi despre din dintre doar dupa e ea ei el ele era erau este eu fara fata fi fie fiecare fost fosti iar ii il in inca insa intr intre intr-un intr-o isi la le li lor lui mai mult multe multi ne ni nici noi nu o ori pe pentru prin putea sa sau se si spre sub sunt tot toate toti tu un una unei unele uneia unor unui unul va vor ' +
+    'the and of to in is are was were be been being a an that this these those with for on as by at from or not but it its which who whom whose than then there their they them we our you your he she his her has have had do does did can could may might must shall should will would also such into over under between within about after before during while both each other some any all more most no nor only own same so too very').split(' '));
+
+  const stem = (w) => (w.length > 6 ? w.slice(0, 6) : w);
+  const content = (T, a, b) => {
+    const s = new Set();
+    for (let i = a; i < b; i++) {
+      const w = T[i].w;
+      if (w.length < 3 || STOP.has(w)) continue;
+      s.add(stem(w));
+    }
+    return s;
+  };
+
+  // Fraze apropiate (parafrazare cu aceleași cuvinte de conținut), coeficient Dice
+  const near = (txt, T, sources, opt, covered) => {
+    const ST = sentences(txt, T);
+    const inv = new Map();
+    const srcS = [];
+    sources.forEach((src, si) => {
+      sentences(src.text, src.T).forEach((sn) => {
+        if (sn.b - sn.a < 6) return;
+        const set = content(src.T, sn.a, sn.b);
+        if (set.size < 4) return;
+        const id = srcS.length;
+        srcS.push({ si, sn, n: set.size });
+        for (const w of set) { let l = inv.get(w); if (!l) inv.set(w, (l = [])); l.push(id); }
+      });
+    });
+    const res = [];
+    for (const sn of ST) {
+      const len = sn.b - sn.a;
+      if (len < 8) continue;
+      let cov = 0, msk = 0;
+      for (let i = sn.a; i < sn.b; i++) { if (covered[i]) cov++; if (opt.mask[i]) msk++; }
+      if (msk > len / 2) continue;
+      if (cov / len >= 0.6) continue;
+      const A = content(T, sn.a, sn.b);
+      if (A.size < 5) continue;
+      const cnt = new Map();
+      for (const w of A) { const l = inv.get(w); if (l) for (const id of l) cnt.set(id, (cnt.get(id) || 0) + 1); }
+      let best = null;
+      for (const [id, c] of cnt) {
+        if (c < 5) continue;
+        const d = (2 * c) / (A.size + srcS[id].n);
+        if (d >= opt.thr && (!best || d > best.d)) best = { id, d, c };
+      }
+      if (best) {
+        const o = srcS[best.id];
+        res.push({ sn, si: o.si, ssn: o.sn, d: best.d, c: best.c });
+      }
+    }
+    return res;
+  };
+
+  // Analiza completă de similitudine
+  const similarity = (text, sources, opt) => {
+    const T = tokenize(text);
+    const mask = maskFor(text, T, opt);
+    const total = T.length - mask.reduce((a, b) => a + b, 0);
+    const owner = new Int16Array(T.length).fill(-1);
+    const long = new Uint8Array(T.length);
+    const per = [];
+    const frags = [];
+    sources.forEach((src, si) => {
+      src.T = src.T || tokenize(src.text);
+      const fr = exact(T, src.T, opt.N, mask);
+      const cov = new Uint8Array(T.length);
+      for (const f of fr) {
+        for (let k = f.i; k < f.i + f.len; k++) {
+          cov[k] = 1;
+          if (owner[k] < 0) owner[k] = si;
+          if (f.len >= 25) long[k] = 1;
+        }
+        frags.push({ ...f, si });
+      }
+      per.push(cov.reduce((a, b) => a + b, 0));
+    });
+    const covered = Uint8Array.from(owner, (o) => (o >= 0 ? 1 : 0));
+    const nCov = covered.reduce((a, b) => a + b, 0);
+    const nLong = long.reduce((a, b) => a + b, 0);
+    const nr = near(text, T, sources, { thr: opt.thr, mask }, covered);
+    frags.sort((a, b) => b.len - a.len);
+    return { T, mask, total, owner, per, frags, near: nr, cov: total ? nCov / total : 0, long: total ? nLong / total : 0, nCov, nLong };
+  };
+
+  // ---------- Tipare de scris AI ----------
+  const lang = (T) => {
+    const ro = new Set(['si', 'este', 'care', 'pentru', 'din', 'sunt', 'sau', 'mai', 'unei', 'lui', 'fost', 'acest', 'aceasta', 'cu', 'la']);
+    const en = new Set(['the', 'and', 'of', 'to', 'is', 'that', 'with', 'for', 'are', 'this', 'was', 'were', 'which', 'by', 'on']);
+    let r = 0, e = 0;
+    for (const t of T) { if (ro.has(t.w)) r++; if (en.has(t.w)) e++; }
+    return r >= e ? 'ro' : 'en';
+  };
+
+  const P = [
+    { id: 'enw', l: 'en', lab: 'Cuvinte supra-folosite de LLM', why: 'Frecvența lor a crescut brusc în articolele științifice după apariția ChatGPT (Kobak et al.).',
+      re: /\b(?:delv(?:e|es|ed|ing)|showcas(?:e|es|ed|ing)|underscor(?:e|es|ed|ing)|crucial(?:ly)?|pivotal|intricate|notably|comprehensive|meticulous(?:ly)?|realm|landscape|tapestry|testament)\b/g },
+    { id: 'enp', l: 'en', lab: 'Formule tipice AI', why: 'Formule din lista Wikipedia „Signs of AI writing”.',
+      re: /\b(?:plays? an? (?:vital|significant|crucial|key|pivotal|important|essential) role|stands? as a testament|a testament to|rich heritage|enduring legacy|it is (?:important|worth|crucial|essential) to (?:note|mention|highlight)|worth noting|in conclusion)\b/g },
+    { id: 'ennot', l: 'en', lab: '„not only … but also”', why: 'Construcție de contrast repetată des de LLM.', re: /\bnot only\b[^.!?]{1,150}?\bbut also\b/g },
+    { id: 'entr', l: 'en', lab: 'Tranziții la început de frază', why: 'Moreover / Furthermore / Additionally în serie dau ritm mecanic.', re: /(?:^|[.!?]\s+|\n\s*)(moreover|furthermore|additionally)\b/g, grp: 1 },
+    { id: 'enpot', l: 'en', lab: '„potential” (abuz)', why: 'Semnalat doar când apare des (peste 3 la 1000 de cuvinte).', re: /\bpotential(?:ly)?\b/g, dens: 3 },
+    { id: 'rop', l: 'ro', lab: 'Formule tipice AI', why: 'Echivalentele în română ale formulelor clișeu (din lista ta).',
+      re: /\b(?:joaca un rol (?:crucial|esential|important|vital|cheie|semnificativ|fundamental)|este (?:important|esential) de (?:mentionat|subliniat|remarcat|notat)|in contextul actual|reprezinta o marturie|abordare (?:holistica|cuprinzatoare)|aprofundam|exploram|mai mult decat atat|in concluzie)\b/g },
+    { id: 'ropeis', l: 'ro', lab: '„peisajul …” la figurat', why: 'Calc după „landscape” (peisajul agricol, științific …).', re: /\bpeisajul (?:agricol|stiintific|cercetarii|actual|economic|digital|educational|tehnologic)\b/g },
+    { id: 'ronu', l: 'ro', lab: '„nu doar/numai … ci și”', why: 'Construcție de contrast repetată des de LLM.', re: /\bnu (?:doar|numai)\b[^.!?]{1,150}?\bci si\b/g },
+    { id: 'rotr', l: 'ro', lab: 'Tranziții la început de frază', why: '„De asemenea”, „Mai mult”, „În plus” în serie dau ritm mecanic.', re: /(?:^|[.!?]\s+|\n\s*)(de asemenea|mai mult|in plus|totodata)\b/g, grp: 1 },
+    { id: 'roq', l: 'ro', lab: 'Ghilimele drepte "…"', why: 'În română se folosesc „…”; ghilimelele drepte vin des din text generat sau tradus.', re: /"[^"\n]{1,300}"/g, raw: true },
+    { id: 'dash', l: '*', lab: 'Linii de pauză (—)', why: 'Folosite des de LLM; semnalat peste 3 la 1000 de cuvinte.', re: /—/g, raw: true, dens: 3 },
+    { id: 'emo', l: '*', lab: 'Emoji', why: 'Nu au ce căuta într-un text formal.', re: /\p{Extended_Pictographic}/gu, raw: true },
+    { id: 'three', l: '*', lab: 'Enumerări de câte trei', why: 'Tiparul „A, B și C” repetat des; semnalat peste 4 la 1000 de cuvinte. Indicator grosier.', re: /\b[\p{L}-]+, [\p{L}-]+,? (?:si|and) [\p{L}-]+\b/gu, dens: 4 },
+  ];
+
+  const titleCase = (text, lg) => {
+    if (lg !== 'ro') return [];
+    const hits = [];
+    let pos = 0;
+    for (const line of text.split('\n')) {
+      const t = line.trim();
+      const ws = t.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+      if (ws.length >= 3 && ws.length <= 12 && !/[.:;,!?]$/.test(t)) {
+        const big = ws.filter((w) => w.replace(/[^\p{L}]/gu, '').length >= 4);
+        if (big.length >= 3 && big.every((w) => /^[^\p{L}]*\p{Lu}/u.test(w)) && !big.every((w) => w === w.toUpperCase())) {
+          const s = pos + line.indexOf(t);
+          hits.push({ s, e: s + t.length });
+        }
+      }
+      pos += line.length + 1;
+    }
+    return hits;
+  };
+
+  const ai = (full) => {
+    const bs = bibStart(full);
+    const text = bs >= 0 ? full.slice(0, bs) : full;
+    const T = tokenize(text);
+    const lg = lang(T);
+    const n = normKeep(text);
+    const words = T.length || 1;
+    const out = [];
+    for (const p of P) {
+      if (p.l !== '*' && p.l !== lg) continue;
+      const src = p.raw ? text : n;
+      const re = new RegExp(p.re.source, p.re.flags);
+      const hits = [];
+      let m;
+      while ((m = re.exec(src))) {
+        if (p.grp) {
+          const off = m.index + m[0].length - m[p.grp].length;
+          hits.push({ s: off, e: off + m[p.grp].length });
+        } else hits.push({ s: m.index, e: m.index + m[0].length });
+        if (m[0].length === 0) re.lastIndex++;
+      }
+      const d = (hits.length / words) * 1000;
+      out.push({ ...p, hits, dens: d, flag: hits.length > 0 && (!p.dens || d > p.dens) });
+    }
+    const tc = titleCase(text, lg);
+    out.push({ id: 'tc', lab: 'Titluri cu Majusculă La Fiecare Cuvânt', why: 'Stil englezesc; în română doar primul cuvânt și numele proprii au majusculă.', hits: tc, dens: (tc.length / words) * 1000, flag: tc.length > 0 });
+    const ST = sentences(text, T);
+    const lens = ST.map((s) => s.b - s.a);
+    const mean = lens.reduce((a, b) => a + b, 0) / (lens.length || 1);
+    const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / (lens.length || 1));
+    const num = ST.filter((s) => /\d/.test(text.slice(s.s, s.e))).length;
+    const flagged = out.filter((o) => o.flag);
+    const nh = flagged.reduce((a, o) => a + o.hits.length, 0);
+    return { lg, words: T.length, items: out, lens, mean, sd, cv: mean ? sd / mean : 0, numShare: ST.length ? num / ST.length : 0, per1000: (nh / words) * 1000, nh };
+  };
+
+  const absText = (inv) => {
+    if (!inv) return '';
+    const a = [];
+    for (const [w, ps] of Object.entries(inv)) for (const p of ps) a[p] = w;
+    return a.filter((x) => x !== undefined).join(' ');
+  };
+
+  // Fraze reprezentative pentru căutare în literatură
+  const queries = (text, k) => {
+    const T = tokenize(text);
+    const mask = maskFor(text, T, { quotes: true, bib: true });
+    const ST = sentences(text, T).filter((s) => s.b - s.a >= 12 && !mask[s.a]);
+    const scored = ST.map((s) => {
+      const ws = [];
+      for (let i = s.a; i < s.b && ws.length < 10; i++) {
+        const w = T[i].w;
+        if (w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w) && !ws.includes(w)) ws.push(w);
+      }
+      return { s, q: ws.join(' '), n: ws.length };
+    }).filter((x) => x.n >= 6);
+    const step = Math.max(1, scored.length / k);
+    const pick = [];
+    for (let i = 0; pick.length < k && Math.floor(i) < scored.length; i += step) pick.push(scored[Math.floor(i)]);
+    return pick.map((x) => ({ q: x.q, sentence: text.slice(x.s.s, x.s.e) }));
+  };
+
+  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart };
+})();
+
+</script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('vt.' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('vt.' + k, v); } catch (e) {} },
+};
+const COL = ['#c1121f', '#0b6fc2', '#b26a00', '#0f8a7e', '#7c3aed', '#4d7c0f', '#be185d', '#64748b'];
+const fmtP = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + '%';
+const nf = (n) => n.toLocaleString('ro-RO');
+const cut = (s, n) => (s.length > n ? s.slice(0, n) + ' …' : s);
+
+
+const st = { sources: [], sample: false, last: null, nextId: 0 };
+const txt = $('#txt');
+
+// ---------- fișiere ----------
+const readFile = async (f) => {
+  const n = f.name.toLowerCase();
+  if (/\.(txt|md)$/.test(n)) return await f.text();
+  if (n.endsWith('.docx')) {
+    if (!window.mammoth) throw new Error('nu s-a încărcat cititorul pentru .docx');
+    const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+    return r.value;
+  }
+  if (n.endsWith('.pdf')) {
+    const lib = window.pdfjsLib;
+    if (!lib) throw new Error('nu s-a încărcat cititorul pentru PDF');
+    lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    let out = '';
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      for (const it of tc.items) out += it.str + (it.hasEOL ? '\n' : (it.str.endsWith(' ') ? '' : ' '));
+      out += '\n\n';
+    }
+    out = out.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' ');
+    if (out.trim().length < 20) throw new Error('PDF-ul nu are text (e scanat?)');
+    return out;
+  }
+  if (n.endsWith('.doc')) throw new Error('.doc vechi: salvează-l ca .docx');
+  throw new Error('format nesuportat');
+};
+
+const info = () => {
+  const n = Eng.tokenize(txt.value).length;
+  $('#txtInfo').textContent = nf(n) + ' cuvinte';
+};
+const leaveSample = () => {
+  if (!st.sample) return;
+  st.sample = false;
+  $('#sample').hidden = true;
+  st.sources = st.sources.filter((s) => !s.demo);
+  renderSources();
+};
+
+$('#txtFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  $('#txtErr').textContent = 'Citesc ' + f.name + ' …';
+  try {
+    txt.value = await readFile(f);
+    $('#txtErr').textContent = '';
+    leaveSample();
+    info();
+    stale();
+  } catch (err) { $('#txtErr').textContent = f.name + ': ' + err.message; }
+});
+txt.addEventListener('input', () => { leaveSample(); info(); stale(); });
+$('#clr').addEventListener('click', () => { txt.value = ''; leaveSample(); info(); stale(); txt.focus(); });
+
+// ---------- surse ----------
+const renderSources = () => {
+  $('#srcList').innerHTML = st.sources.length
+    ? st.sources.map((s, i) => `<li><span class="sw" style="background:${COL[i % COL.length]}"></span><span class="nm">${esc(s.name)} <span class="mut">· ${nf(s.words)} cuvinte</span></span><button type="button" data-rm="${s.id}">Elimină</button></li>`).join('')
+    : '<li class="mut">Nicio sursă încă.</li>';
+};
+const addSource = (name, text, demo) => {
+  const T = Eng.tokenize(text);
+  st.sources.push({ id: st.nextId++, name, text, T, words: T.length, demo: !!demo });
+  renderSources();
+  stale();
+};
+$('#srcList').addEventListener('click', (e) => {
+  const id = e.target.dataset.rm;
+  if (id === undefined) return;
+  st.sources = st.sources.filter((s) => String(s.id) !== id);
+  renderSources();
+  stale();
+});
+$('#srcFile').addEventListener('change', async (e) => {
+  const fs = [...e.target.files];
+  e.target.value = '';
+  const errs = [];
+  for (const f of fs) {
+    $('#srcErr').textContent = 'Citesc ' + f.name + ' …';
+    try { addSource(f.name.replace(/\.[^.]+$/, ''), await readFile(f)); } catch (err) { errs.push(f.name + ': ' + err.message); }
+  }
+  $('#srcErr').textContent = errs.join('; ');
+});
+$('#srcAdd').addEventListener('click', () => {
+  const t = $('#srcTxt').value.trim();
+  if (!t) { $('#srcTxt').focus(); return; }
+  addSource($('#srcName').value.trim() || 'Sursa ' + (st.sources.length + 1), t);
+  $('#srcName').value = '';
+  $('#srcTxt').value = '';
+});
+
+// ---------- setări memorate ----------
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreKey', 'corekey']]) {
+  const el = $(id);
+  el.value = LS.get(k, el.value);
+  el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
+}
+for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore']]) {
+  const el = $(id);
+  el.checked = LS.get(k, el.checked ? '1' : '0') === '1';
+  el.addEventListener('change', () => { LS.set(k, el.checked ? '1' : '0'); stale(); });
+}
+const opts = () => ({ N: Math.min(15, Math.max(3, +$('#n').value || 5)), quotes: $('#q').checked, bib: $('#b').checked, thr: +$('#thr').value });
+
+// ---------- randare text marcat ----------
+const paint = (text, ranges) => {
+  ranges.sort((a, b) => a.s - b.s);
+  let o = '', p = 0;
+  for (const r of ranges) {
+    if (r.s < p) continue;
+    o += esc(text.slice(p, r.s)) + r.open + esc(text.slice(r.s, r.e)) + r.close;
+    p = r.e;
+  }
+  return o + esc(text.slice(p));
+};
+const runs = (T, val) => {
+  const out = [];
+  let a = -1;
+  for (let i = 0; i <= T.length; i++) {
+    const v = i < T.length ? val(i) : null;
+    if (a >= 0 && (v !== val(a) || i === T.length)) { out.push({ a, b: i - 1, v: val(a) }); a = -1; }
+    if (a < 0 && v !== null && v !== undefined && i < T.length) a = i;
+  }
+  return out;
+};
+
+// ---------- similitudine ----------
+let fresh = false;
+const stale = () => { fresh = false; $('#run').textContent = 'Verifică similitudinea'; };
+const simRender = (text, r, srcs, box) => {
+  const T = r.T;
+  const ranges = [];
+  for (const g of runs(T, (i) => (r.owner[i] >= 0 ? r.owner[i] : null))) {
+    const s = srcs[g.v];
+    ranges.push({ s: T[g.a].s, e: T[g.b].e, open: `<mark style="--c:${COL[g.v % COL.length]}" title="${esc(s.name)}">`, close: '</mark>' });
+  }
+  for (const g of runs(T, (i) => (r.mask[i] ? 1 : null))) ranges.push({ s: T[g.a].s, e: T[g.b].e, open: '<span class="x">', close: '</span>' });
+  box.hl.innerHTML = paint(text, ranges);
+  box.frags.innerHTML = r.frags.length
+    ? `<div class="scroll"><table class="stack"><thead><tr><th>Fragment</th><th>Cuvinte</th><th>Sursa</th></tr></thead><tbody>${r.frags.slice(0, 300).map((f) => `<tr><td>${esc(cut(text.slice(T[f.i].s, T[f.i + f.len - 1].e), 400))}</td><td>${f.len}</td><td><span class="sw" style="display:inline-block;vertical-align:middle;background:${COL[f.si % COL.length]}"></span> ${esc(srcs[f.si].name)}</td></tr>`).join('')}</tbody></table></div>${r.frags.length > 300 ? '<p class="mut">Afișate primele 300, cele mai lungi.</p>' : ''}`
+    : '<p class="empty">Niciun fragment identic peste prag.</p>';
+  box.near.innerHTML = r.near.length
+    ? r.near.map((n) => `<div class="pair"><p><small>Textul tău</small>${esc(text.slice(n.sn.s, n.sn.e))}</p><p><small>${esc(srcs[n.si].name)}</small>${esc(srcs[n.si].text.slice(n.ssn.s, n.ssn.e))}</p><span class="pct">${Math.round(n.d * 100)}%</span></div>`).join('')
+    : '<p class="empty">Nicio frază parafrazată apropiat peste prag.</p>';
+};
+
+const runSim = () => {
+  const text = txt.value;
+  if (!text.trim()) { $('#hl').innerHTML = '<span class="mut">Nu e niciun text de verificat.</span>'; return; }
+  if (!st.sources.length) { $('#hl').innerHTML = '<span class="mut">Adaugă cel puțin o sursă în stânga.</span>'; return; }
+  const o = opts();
+  const r = Eng.similarity(text, st.sources, o);
+  st.last = { r, o };
+  $('#fCov').textContent = fmtP(r.cov);
+  $('#fCovL').textContent = `din text în fragmente identice de ${o.N}+ cuvinte`;
+  $('#fLong').textContent = fmtP(r.long);
+  $('#fNear').textContent = r.near.length;
+  const mx = Math.max(...r.per, 1);
+  $('#bars').innerHTML = st.sources.map((s, i) => `<div class="bar"><span class="nm" title="${esc(s.name)}">${esc(s.name)}</span><i style="width:${(r.per[i] / mx) * 100}%;background:${COL[i % COL.length]}"></i><span>${fmtP(r.total ? r.per[i] / r.total : 0)}</span></div>`).join('');
+  simRender(text, r, st.sources, { hl: $('#hl'), frags: $('#frags'), near: $('#near') });
+  const ex = r.T.length - r.total;
+  $('#hlNote').textContent = `${nf(r.total)} cuvinte analizate` + (ex ? `, ${nf(ex)} excluse (tăiate cu gri: citate, bibliografie).` : '.');
+  fresh = true;
+  $('#run').textContent = 'Verifică din nou';
+};
+$('#run').addEventListener('click', runSim);
+
+$('#copy').addEventListener('click', async () => {
+  if (!fresh || !st.last) runSim();
+  const L = st.last;
+  if (!L) return;
+  const { r, o } = L;
+  const text = txt.value;
+  const lines = [
+    'Raport de similitudine', `Prag: ${o.N}+ cuvinte consecutive identice; citate excluse: ${o.quotes ? 'da' : 'nu'}; bibliografie exclusă: ${o.bib ? 'da' : 'nu'}`,
+    `Cuvinte analizate: ${r.total}`, `Text în fragmente identice: ${fmtP(r.cov)}`, `Text în fragmente de 25+ cuvinte: ${fmtP(r.long)}`, `Fraze parafrazate apropiat: ${r.near.length}`, '',
+    'Pe surse:', ...st.sources.map((s, i) => `- ${s.name}: ${fmtP(r.total ? r.per[i] / r.total : 0)}`), '',
+    'Fragmente identice:', ...r.frags.slice(0, 100).map((f) => `- [${f.len} cuv., ${st.sources[f.si].name}] ${text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e)}`), '',
+    'Fraze apropiate:', ...r.near.map((n) => `- (${Math.round(n.d * 100)}%) ${text.slice(n.sn.s, n.sn.e)}\n  ~ ${st.sources[n.si].name}: ${st.sources[n.si].text.slice(n.ssn.s, n.ssn.e)}`),
+  ];
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('#copyMsg').textContent = 'Copiat.'; } catch (e) { $('#copyMsg').textContent = 'Browserul n-a permis copierea.'; }
+});
+
+// ---------- tipare AI ----------
+const runAI = () => {
+  const text = txt.value;
+  const a = Eng.ai(text);
+  $('#aPer').textContent = a.words ? a.per1000.toFixed(1) : '–';
+  $('#aCv').textContent = a.lens.length > 2 ? a.cv.toFixed(2) : '–';
+  $('#aNum').textContent = a.lens.length ? fmtP(a.numShare) : '–';
+  $('#aLang').textContent = `Limba detectată: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${nf(a.words)} cuvinte · ${a.lens.length} fraze · lungime medie ${a.mean.toFixed(1)} cuvinte.`;
+  const mx = Math.max(...a.lens, 1);
+  $('#lens').innerHTML = a.lens.map((l) => `<i style="height:${(l / mx) * 100}%" title="${l} cuvinte"></i>`).join('');
+  const items = a.items.filter((i) => i.hits.length).sort((x, y) => y.flag - x.flag || y.hits.length - x.hits.length);
+  const none = a.items.filter((i) => !i.hits.length).map((i) => i.lab);
+  $('#aiList').innerHTML = (items.length ? items.map((i) => {
+    const ex = [...new Set(i.hits.map((h) => text.slice(h.s, h.e)))].slice(0, 6);
+    return `<div class="it${i.flag ? '' : ' off'}"><h3><span>${esc(i.lab)}</span><span class="n">${i.hits.length}× · ${i.dens.toFixed(1)}/1000${i.flag ? '' : ' · sub prag'}</span></h3><p class="ex">${ex.map((x) => '„' + esc(cut(x, 80)) + '”').join(', ')}</p><p class="mut">${esc(i.why)}</p></div>`;
+  }).join('') : '<p class="empty">Niciun tipar din listă.</p>') + (none.length ? `<p class="mut" style="margin-top:12px">Negăsite: ${esc(none.join('; '))}.</p>` : '');
+  const ranges = [];
+  for (const i of a.items) if (i.flag) for (const h of i.hits) ranges.push({ s: h.s, e: h.e, open: `<mark class="a" title="${esc(i.lab)}">`, close: '</mark>' });
+  $('#aiHl').innerHTML = paint(text, ranges);
+};
+$('#aiRun').addEventListener('click', runAI);
+
+// ---------- Literatură: OpenAlex + CORE ----------
+const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : '');
+const oaFetch = async (q, mail, key) => {
+  const u = new URL('https://api.openalex.org/works');
+  u.searchParams.set('search', q);
+  u.searchParams.set('per_page', '5');
+  u.searchParams.set('select', 'id,doi,display_name,publication_year,abstract_inverted_index');
+  if (mail) u.searchParams.set('mailto', mail);
+  if (key) u.searchParams.set('api_key', key);
+  const res = await fetch(u);
+  if (!res.ok) throw new Error(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic; cheia gratuită îl mărește)' : ''));
+  const j = await res.json();
+  return {
+    cost: j.meta && typeof j.meta.cost_usd === 'number' ? j.meta.cost_usd : 0,
+    items: (j.results || []).map((w) => ({ key: 'oa:' + w.id, origin: 'OpenAlex', full: false, name: `${w.display_name || 'Fără titlu'} (${w.publication_year || 's.a.'})`, text: (w.display_name || '') + '. ' + Eng.absText(w.abstract_inverted_index), url: safeUrl(w.doi) || safeUrl(w.id) })),
+  };
+};
+const coreFetch = async (q, key) => {
+  const u = new URL('https://api.core.ac.uk/v3/search/works');
+  u.searchParams.set('q', q.split(' ').join(' OR '));
+  u.searchParams.set('limit', '5');
+  u.searchParams.set('apiKey', key);
+  const res = await fetch(u);
+  if (!res.ok) throw new Error(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheie greșită sau lipsă)' : res.status === 429 ? ' (prea multe cereri, încearcă peste un minut)' : ''));
+  const j = await res.json();
+  return {
+    items: (j.results || []).map((w) => {
+      const full = typeof w.fullText === 'string' && w.fullText.length > 500;
+      const doi = (w.doi || '').replace(/^https?:\/\/(dx\.)?doi\.org\//, '');
+      return { key: doi ? 'doi:' + doi.toLowerCase() : 'core:' + w.id, origin: 'CORE', full, name: `${w.title || 'Fără titlu'} (${w.yearPublished || 's.a.'})`, text: [w.title, w.abstract, full ? w.fullText.slice(0, 400000) : ''].filter(Boolean).join('. '), url: doi ? 'https://doi.org/' + doi : safeUrl('https://core.ac.uk/works/' + w.id) };
+    }),
+  };
+};
+$('#litRun').addEventListener('click', async () => {
+  const text = txt.value;
+  const status = $('#litStatus');
+  const qs = Eng.queries(text, +$('#k').value);
+  if (!qs.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 12 cuvinte.'; return; }
+  const useOA = $('#useOA').checked, useCore = $('#useCore').checked;
+  const coreKey = $('#coreKey').value.trim();
+  const notes = [];
+  if (useCore && !coreKey) notes.push('CORE sărit: lipsește cheia');
+  if (!useOA && !(useCore && coreKey)) { status.textContent = 'Alege cel puțin o bază de date (și pune cheia pentru CORE).'; return; }
+  const works = new Map();
+  let cost = 0, done = 0, oaDead = !useOA, coreDead = !(useCore && coreKey);
+  $('#litRun').disabled = true;
+  for (const q of qs) {
+    status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite`;
+    if (!oaDead) {
+      try { const r = await oaFetch(q.q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; for (const w of r.items) if (!works.has(w.key)) works.set(w.key, w); }
+      catch (e) { oaDead = true; notes.push(e instanceof TypeError ? 'OpenAlex inaccesibil de aici (conexiune blocată)' : e.message); }
+    }
+    if (!coreDead) {
+      try { const r = await coreFetch(q.q, coreKey); for (const w of r.items) { const old = works.get(w.key); if (!old || (w.full && !old.full)) works.set(w.key, w); } }
+      catch (e) { coreDead = true; notes.push(e instanceof TypeError ? 'CORE inaccesibil de aici (conexiune blocată)' : e.message); }
+    }
+    done++;
+    if (oaDead && coreDead) break;
+  }
+  $('#litRun').disabled = false;
+  const srcs = [...works.values()];
+  if (!srcs.length) { status.textContent = notes.join(' · ') || 'Nicio lucrare găsită.'; $('#litRes').innerHTML = '<p class="empty">Nimic de comparat.</p>'; return; }
+  const o = opts();
+  const r = Eng.similarity(text, srcs, o);
+  const nFull = srcs.filter((s) => s.full).length;
+  status.textContent = `${done} fraze căutate · ${srcs.length} lucrări comparate (${nFull} cu text integral)` + (cost ? ` · cost OpenAlex: ${cost.toFixed(4)} $` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
+  const order = srcs.map((s, i) => ({ s, i, n: r.per[i], nn: r.near.filter((x) => x.si === i).length })).sort((a, b) => b.n - a.n || b.nn - a.nn);
+  const hit = order.filter((x) => x.n || x.nn);
+  const tag = (s) => `<span class="mut"> · ${s.origin}${s.full ? ', text integral' : ', rezumat'}</span>`;
+  const link = (s) => (s.url ? `<a href="${esc(s.url)}">${esc(s.name)}</a>` : esc(s.name));
+  $('#litRes').innerHTML = `<div class="figs"><div class="fig"><b>${fmtP(r.cov)}</b><span>din text în fragmente identice cu lucrările găsite</span></div><div class="fig"><b>${r.near.length}</b><span>fraze parafrazate apropiat</span></div></div>` +
+    (hit.length ? hit.map((x) => {
+      const fr = r.frags.filter((f) => f.si === x.i).slice(0, 5).map((f) => '„' + esc(cut(text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e), 200)) + '”').join(', ');
+      const nr = r.near.filter((n) => n.si === x.i).slice(0, 3).map((n) => `<p class="ex">Fraza ta: ${esc(cut(text.slice(n.sn.s, n.sn.e), 200))}<br>Sursa: ${esc(cut(x.s.text.slice(n.ssn.s, n.ssn.e), 200))} (${Math.round(n.d * 100)}%)</p>`).join('');
+      return `<div class="it"><h3><span>${link(x.s)}${tag(x.s)}</span><span class="n">${x.n} cuv. identice${x.nn ? ' · ' + x.nn + ' fraze apropiate' : ''}</span></h3>${fr ? `<p class="ex">${fr}</p>` : ''}${nr}</div>`;
+    }).join('') : '<p class="empty">Nicio potrivire cu lucrările găsite.</p>') +
+    `<details><summary>Toate lucrările comparate (${srcs.length})</summary>${srcs.map((s) => `<p class="ex">${link(s)}${tag(s)}</p>`).join('')}</details>` +
+    `<details><summary>Frazele căutate (${qs.length})</summary>${qs.map((q) => `<p class="ex">${esc(cut(q.sentence, 220))}</p>`).join('')}</details>`;
+});
+
+// ---------- file și pornire ----------
+const show = (p) => {
+  if (!['similitudine', 'literatura', 'tipare'].includes(p)) p = 'similitudine';
+  for (const b of document.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', String(b.dataset.p === p));
+  for (const s of document.querySelectorAll('[role=tabpanel]')) s.hidden = s.id !== 'p-' + p;
+  if (p === 'tipare') runAI();
+  if (p === 'similitudine' && !fresh && st.sources.length) runSim();
+};
+document.querySelector('[role=tablist]').addEventListener('click', (e) => {
+  const p = e.target.closest('[role=tab]')?.dataset.p;
+  if (!p) return;
+  try { history.replaceState(null, '', '#' + p); } catch (err) {}
+  show(p);
+});
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+info();
+renderSources();
+$('#hl').innerHTML = '<span class="mut">Pune textul sus și cel puțin o sursă în stânga, apoi apasă Verifică.</span>';
+$('#frags').innerHTML = '';
+$('#near').innerHTML = '';
+show(location.hash.slice(1));
+}
+
+</script>
+</body>
+</html>

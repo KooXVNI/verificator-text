@@ -1,1 +1,11 @@
-# verificator-text
+# Verificator de text
+
+Aplicație web pentru verificarea unui text științific (română sau engleză) înainte de trimiterea la revistă.
+
+- **Similitudine:** compară textul cu sursele încărcate (.docx, .pdf, .txt) și marchează fragmentele de 5+ cuvinte identice, plus frazele parafrazate prea aproape de sursă. Citatele între ghilimele și bibliografia pot fi excluse.
+- **Literatură:** caută fraze din text în OpenAlex (titluri, rezumate) și CORE (text integral open access) și compară textul cu lucrările găsite.
+- **Tipare AI:** semnalează cuvinte, formule și ritmuri de frază frecvente în textele generate de AI. Rezultatul e orientativ, nu o dovadă.
+
+Textele nu se urcă pe niciun server: totul rulează în browser. Fila Literatură trimite doar cuvinte-cheie din câteva fraze către OpenAlex și CORE. Cheile API se păstrează doar în browserul utilizatorului.
+
+Similitudinea nu înseamnă plagiat: citările corecte, termenii tehnici și denumirile științifice se potrivesc inevitabil.
