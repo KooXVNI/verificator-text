@@ -140,9 +140,10 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <label class="ck"><input id="useS2" type="checkbox" checked> Semantic Scholar (fragmente din corpul articolelor; prin intermediar)</label>
 <label class="ck"><input id="useWiki" type="checkbox" checked> Wikipedia (în limba textului)</label>
 <label style="display:grid;gap:4px">Adresa intermediarului (Cloudflare)<input id="coreProxy" type="url" placeholder="https://….workers.dev" autocomplete="off"></label>
-<label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>5</option><option selected>10</option><option>20</option></select></label>
-<p class="mut" style="margin:0">Pentru lucrările cele mai apropiate, aplicația aduce textul integral și compară lucrarea ta cu el: întâi PDF-ul din CORE sau textul din Europe PMC (gratuite), apoi, dacă lipsesc, textul din OpenAlex (0,01 $ din bugetul gratuit de 1 $/zi, cere cheia OpenAlex). O căutare OpenAlex costă 0,001 $.</p>
-<label>Fraze căutate <select id="k"><option>5</option><option selected>10</option><option>15</option></select></label>
+<label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>10</option><option selected>20</option><option>40</option></select></label>
+<p class="mut" style="margin:0">Pentru lucrările cele mai apropiate, aplicația aduce textul integral și compară lucrarea ta cu el: întâi PDF-ul din CORE sau textul din Europe PMC (gratuite), apoi, dacă lipsesc, textul din OpenAlex (0,01 $ din bugetul gratuit de 1 $/zi, cere cheia OpenAlex). Fiecare frază se caută de două ori: după cuvinte-cheie (surse apropiate) și ca bucată exactă de 8 cuvinte (copiere textuală). O căutare OpenAlex costă 0,001 $; la o lucrare de ~70 de fraze, cam 0,14 $ din dolarul gratuit pe zi.</p>
+<label>Fraze căutate <select id="k"><option value="0" selected>toate (verificare completă)</option><option>40</option><option>20</option><option>10</option></select></label>
+<label class="ck"><input id="litOwn" type="checkbox" checked> Include în raport și sursele încărcate în fila Similitudine</label>
 <label style="display:grid;gap:4px">E-mail (opțional, recomandat de OpenAlex)<input id="mail" type="email" autocomplete="email"></label>
 <label style="display:grid;gap:4px">Cheie API OpenAlex (necesară pentru texte integrale)<input id="key" type="password" autocomplete="off"></label>
 </div>
@@ -515,22 +516,37 @@ const Eng = (() => {
   };
 
   // Fraze reprezentative pentru căutare în literatură
+  // Fraze de căutat: cuvinte-cheie (pentru surse apropiate) + o bucată exactă de 8 cuvinte (pentru copiere textuală)
+  const isContent = (w) => w.length >= 4 && !STOP.has(w) && !/^[\d.,]+$/.test(w);
   const queries = (text, k) => {
     const T = tokenize(text);
     const mask = maskFor(text, T, { quotes: true, bib: true });
-    const ST = sentences(text, T).filter((s) => s.b - s.a >= 12 && !mask[s.a]);
+    const ST = sentences(text, T).filter((s) => {
+      const n = s.b - s.a;
+      if (n < 8 || mask[s.a]) return false;
+      let dig = 0;
+      for (let i = s.a; i < s.b; i++) if (/^[\d.,]+$/.test(T[i].w)) dig++;
+      return dig / n < 0.4;
+    });
     const scored = ST.map((s) => {
       const ws = [];
-      for (let i = s.a; i < s.b && ws.length < 10; i++) {
-        const w = T[i].w;
-        if (w.length >= 4 && !STOP.has(w) && !/^\d+$/.test(w) && !ws.includes(w)) ws.push(w);
+      for (let i = s.a; i < s.b && ws.length < 10; i++) if (isContent(T[i].w) && !ws.includes(T[i].w)) ws.push(T[i].w);
+      let best = -1, bi = s.a;
+      for (let i = s.a; i + 8 <= s.b; i++) {
+        let c = 0;
+        for (let j = i; j < i + 8; j++) if (isContent(T[j].w)) c++;
+        if (c > best) { best = c; bi = i; }
       }
-      return { s, q: ws.join(' '), n: ws.length };
-    }).filter((x) => x.n >= 6);
-    const step = Math.max(1, scored.length / k);
-    const pick = [];
-    for (let i = 0; pick.length < k && Math.floor(i) < scored.length; i += step) pick.push(scored[Math.floor(i)]);
-    return pick.map((x) => ({ q: x.q, sentence: text.slice(x.s.s, x.s.e) }));
+      const phrase = best >= 3 ? text.slice(T[bi].s, T[bi + 7].e).replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim() : '';
+      return { s, q: ws.join(' '), n: ws.length, phrase };
+    }).filter((x) => x.n >= 4);
+    let pick = scored;
+    if (k && k < scored.length) {
+      const step = scored.length / k;
+      pick = [];
+      for (let i = 0; pick.length < k && Math.floor(i) < scored.length; i += step) pick.push(scored[Math.floor(i)]);
+    }
+    return pick.map((x) => ({ q: x.q, phrase: x.phrase, sentence: text.slice(x.s.s, x.s.e) }));
   };
 
   return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart };
@@ -653,12 +669,12 @@ $('#srcAdd').addEventListener('click', () => {
 });
 
 // ---------- setări memorate ----------
-for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft']]) {
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k2'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft2']]) {
   const el = $(id);
   el.value = LS.get(k, el.value);
   el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
 }
-for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore3'], ['#useEPMC', 'useepmc'], ['#useS2', 'uses2'], ['#useWiki', 'usewiki']]) {
+for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore3'], ['#useEPMC', 'useepmc'], ['#useS2', 'uses2'], ['#useWiki', 'usewiki'], ['#litOwn', 'litown']]) {
   const el = $(id);
   el.checked = LS.get(k, el.checked ? '1' : '0') === '1';
   el.addEventListener('change', () => { LS.set(k, el.checked ? '1' : '0'); stale(); });
@@ -734,16 +750,19 @@ $('#copy').addEventListener('click', async () => {
   if (!L) return;
   const { r, o } = L;
   const text = txt.value;
-  const lines = [
-    'Raport de similitudine', `Prag: ${o.N}+ cuvinte consecutive identice; citate excluse: ${o.quotes ? 'da' : 'nu'}; bibliografie exclusă: ${o.bib ? 'da' : 'nu'}`,
-    `Cuvinte analizate: ${r.total}`, `Text în fragmente identice: ${fmtP(r.cov)}`, `Text în fragmente de 25+ cuvinte: ${fmtP(r.long)}`, `Fraze parafrazate apropiat: ${r.near.length}`, '',
-    'Pe surse:', ...st.sources.map((s, i) => `- ${s.name}: ${fmtP(r.total ? r.per[i] / r.total : 0)}`), '',
-    'Fragmente identice:', ...r.frags.slice(0, 100).map((f) => `- [${f.len} cuv., ${st.sources[f.si].name}] ${text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e)}`), '',
-    'Fraze apropiate:', ...r.near.map((n) => `- (${Math.round(n.d * 100)}%) ${text.slice(n.sn.s, n.sn.e)}\n  ~ ${st.sources[n.si].name}: ${st.sources[n.si].text.slice(n.ssn.s, n.ssn.e)}`),
-  ];
+  const lines = makeReport('Raport de similitudine (surse încărcate)', r, st.sources, o, text);
   try { await navigator.clipboard.writeText(lines.join('\n')); $('#copyMsg').textContent = 'Copiat.'; } catch (e) { $('#copyMsg').textContent = 'Browserul n-a permis copierea.'; }
 });
-
+const makeReport = (title, r, srcs, o, text) => {
+  const per = srcs.map((s, i) => [s, r.per[i]]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  return [
+    title, `Prag: ${o.N}+ cuvinte consecutive identice; citate excluse: ${o.quotes ? 'da' : 'nu'}; bibliografie exclusă: ${o.bib ? 'da' : 'nu'}`,
+    `Cuvinte analizate: ${r.total}`, `Text în fragmente identice: ${fmtP(r.cov)}`, `Text în fragmente de 25+ cuvinte: ${fmtP(r.long)}`, `Fraze parafrazate apropiat: ${r.near.length}`, '',
+    'Pe surse:', ...per.map(([s, n]) => `- ${s.name}${s.url ? ' ' + s.url : ''}: ${fmtP(r.total ? n / r.total : 0)}`), '',
+    'Fragmente identice:', ...r.frags.slice(0, 150).map((f) => `- [${f.len} cuv., ${srcs[f.si].name}] ${text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e)}`), '',
+    'Fraze apropiate:', ...r.near.map((n) => `- (${Math.round(n.d * 100)}%) ${text.slice(n.sn.s, n.sn.e)}\n  ~ ${srcs[n.si].name}: ${srcs[n.si].text.slice(n.ssn.s, n.ssn.e)}`),
+  ];
+};
 // ---------- tipare AI ----------
 const runAI = () => {
   const text = txt.value;
@@ -780,7 +799,7 @@ const oaFetch = async (q, mail, key) => {
   };
   let res = await fetch(mk(true));
   if (res.status === 400) res = await fetch(mk(false));
-  if (!res.ok) throw new Error(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic gratuit; se reface la 02:00, ora României)' : ''));
+  if (!res.ok) throw httpErr(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic gratuit; se reface la 02:00, ora României)' : ''), res.status);
   const j = await res.json();
   return {
     cost: j.meta && typeof j.meta.cost_usd === 'number' ? j.meta.cost_usd : 0.001,
@@ -811,12 +830,12 @@ const teiText = (xml) => {
   }
   return (abs + '\n\n' + bt).trim();
 };
-const coreFetch = async (q, proxy) => {
+const coreFetch = async (q, proxy, raw) => {
   const u = new URL(proxy.replace(/\/+$/, '') + '/search');
-  u.searchParams.set('q', q.split(' ').join(' OR '));
+  u.searchParams.set('q', raw ? q : q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
   const res = await fetch(u);
-  if (!res.ok) throw new Error(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri, încearcă peste un minut)' : ''));
+  if (!res.ok) throw httpErr(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri)' : ''), res.status);
   const j = await res.json();
   return {
     items: (j.results || []).map((w) => {
@@ -827,13 +846,14 @@ const coreFetch = async (q, proxy) => {
     }),
   };
 };
+const httpErr = (msg, status) => { const e = new Error(msg); e.status = status; return e; };
 const stripTags = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-const epmcFetch = async (q, prox) => {
+const epmcFetch = async (q, prox, raw) => {
   const u = new URL(prox + '/epmc/search');
-  u.searchParams.set('q', q.split(' ').join(' OR '));
+  u.searchParams.set('q', raw ? q : q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
   const res = await fetch(u);
-  if (!res.ok) throw new Error(`Europe PMC a răspuns ${res.status}` + (res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''));
+  if (!res.ok) throw httpErr(`Europe PMC a răspuns ${res.status}` + (res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''), res.status);
   const j = await res.json();
   return ((j.resultList || {}).result || []).map((w) => {
     const doi = String(w.doi || '').toLowerCase();
@@ -847,7 +867,7 @@ const s2Fetch = async (q, prox) => {
   u.searchParams.set('q', q);
   u.searchParams.set('limit', '5');
   const res = await fetch(u);
-  if (!res.ok) throw new Error(`Semantic Scholar a răspuns ${res.status}` + (res.status === 429 ? ' (prea multe cereri; cu o cheie gratuită S2_KEY pusă în Cloudflare merge)' : res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''));
+  if (!res.ok) throw httpErr(`Semantic Scholar a răspuns ${res.status}` + (res.status === 429 ? ' (prea multe cereri; cu o cheie gratuită S2_KEY în Cloudflare merge mai bine)' : res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''), res.status);
   const j = await res.json();
   return (j.data || []).map((d) => {
     const p = d.paper || {};
@@ -860,7 +880,7 @@ const wikiFetch = async (q, lg, seen) => {
   const l = lg === 'ro' ? 'ro' : 'en';
   const api = (params) => { const u = new URL(`https://${l}.wikipedia.org/w/api.php`); for (const [k, v] of Object.entries({ ...params, format: 'json', origin: '*' })) u.searchParams.set(k, v); return u; };
   const res = await fetch(api({ action: 'query', list: 'search', srsearch: q.split(' ').slice(0, 5).join(' '), srlimit: '2' }));
-  if (!res.ok) throw new Error(`Wikipedia a răspuns ${res.status}`);
+  if (!res.ok) throw httpErr(`Wikipedia a răspuns ${res.status}`, res.status);
   const j = await res.json();
   const out = [];
   for (const s of (j.query || {}).search || []) {
@@ -890,7 +910,7 @@ $('#litRun').addEventListener('click', async () => {
   const text = txt.value;
   const status = $('#litStatus');
   const qs = Eng.queries(text, +$('#k').value);
-  if (!qs.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 12 cuvinte.'; return; }
+  if (!qs.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 8 cuvinte.'; return; }
   const useOA = $('#useOA').checked, useCore = $('#useCore').checked;
   const proxy = $('#coreProxy').value.trim();
   const hasProxy = /^https:\/\//.test(proxy);
@@ -902,21 +922,28 @@ $('#litRun').addEventListener('click', async () => {
   const lg = Eng.ai(text).lg, wikiSeen = new Set();
   let cost = 0, done = 0;
   const provs = [];
-  if (useOA) provs.push({ name: 'OpenAlex', run: async (q) => { const r = await oaFetch(q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; return r.items; } });
-  if (coreOn) provs.push({ name: 'CORE', run: async (q) => (await coreFetch(q, prox)).items });
-  if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', run: (q) => epmcFetch(q, prox) });
-  if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', run: (q) => s2Fetch(q, prox) });
-  if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', run: (q) => wikiFetch(q, lg, wikiSeen) });
+  const quote = (p) => '"' + p + '"';
+  const both = async (qo, f) => { const a = await f(qo.q, false); const b = qo.phrase ? await f(qo.phrase, true) : []; return a.concat(b); };
+  if (useOA) provs.push({ name: 'OpenAlex', run: (qo) => both(qo, async (q, ph) => { const r = await oaFetch(ph ? quote(q) : q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; return r.items; }) });
+  if (coreOn) provs.push({ name: 'CORE', run: (qo) => both(qo, async (q, ph) => (await coreFetch(ph ? quote(q) : q, prox, ph)).items) });
+  if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', run: (qo) => both(qo, (q, ph) => epmcFetch(ph ? quote(q) : q, prox, ph)) });
+  if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', run: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
+  if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', run: (qo) => wikiFetch(qo.q, lg, wikiSeen) });
   if (!provs.length) { status.textContent = 'Alege cel puțin o bază de date (CORE, Europe PMC și Semantic Scholar cer adresa intermediarului).'; return; }
   const works = new Map();
   $('#litRun').disabled = true;
-  for (const q of qs) {
-    status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite`;
-    for (const p of provs) {
-      if (p.dead) continue;
-      try { for (const w of await p.run(q.q)) mergeWork(works, w); }
-      catch (e) { p.dead = true; notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.message); }
-    }
+  const t0 = Date.now();
+  for (const qo of qs) {
+    const left = done ? Math.round(((Date.now() - t0) / done) * (qs.length - done) / 1000) : 0;
+    status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite` + (left > 5 ? ` · mai durează cca ${left > 90 ? Math.round(left / 60) + ' min' : left + ' s'}` : '');
+    await Promise.all(provs.filter((p) => !p.dead).map(async (p) => {
+      try { for (const w of await p.run(qo)) mergeWork(works, w); p.n429 = 0; }
+      catch (e) {
+        if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 3) return; // limită temporară: sărim fraza, nu sursa
+        p.dead = true;
+        notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.message);
+      }
+    }));
     done++;
     if (provs.every((p) => p.dead)) break;
   }
@@ -977,7 +1004,9 @@ $('#litRun').addEventListener('click', async () => {
     }
   }
   $('#litRun').disabled = false;
+  if ($('#litOwn').checked) for (const so of st.sources) srcs.push({ key: 'own' + so.id, origin: 'sursă încărcată', full: true, hits: 1, title: so.name, name: so.name, text: so.text, T: so.T, url: '' });
   const r = Eng.similarity(text, srcs, o);
+  st.lit = { r, o, srcs, text };
   const nFull = srcs.filter((s) => s.full).length;
   status.textContent = `${done} fraze căutate · ${srcs.length} lucrări comparate (${nFull} cu text integral)` + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
   const order = srcs.map((s, i) => {
@@ -995,10 +1024,16 @@ $('#litRun').addEventListener('click', async () => {
       for (const f of x.fs) { const t = text.slice(r.T[f.i].s, r.T[f.i + f.len - 1].e); cnt.set(t, (cnt.get(t) || 0) + 1); }
       const fr = [...cnt].sort((a, b) => b[0].length - a[0].length).slice(0, 6).map(([t, c]) => '„' + esc(cut(t, 200)) + '”' + (c > 1 ? ` ×${c}` : '')).join(', ');
       const nr = r.near.filter((n) => n.si === x.i).slice(0, 3).map((n) => `<p class="ex">Fraza ta: ${esc(cut(text.slice(n.sn.s, n.sn.e), 200))}<br>Sursa: ${esc(cut(x.s.text.slice(n.ssn.s, n.ssn.e), 200))} (${Math.round(n.d * 100)}%)</p>`).join('');
-      return `<div class="it"><h3><span>${link(x.s)}${tag(x.s)}</span><span class="n">${x.mx ? 'max. ' + x.mx + ' cuv. la rând · ' : ''}${x.n} cuv. în total${x.nn ? ' · ' + x.nn + ' fraze apropiate' : ''}</span></h3>${fr ? `<p class="ex">${fr}</p>` : ''}${nr}</div>`;
+      return `<div class="it"><h3><span><span class="sw" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${COL[x.i % COL.length]}"></span>${link(x.s)}${tag(x.s)}</span><span class="n">${x.mx ? 'max. ' + x.mx + ' cuv. la rând · ' : ''}${x.n} cuv. în total${x.nn ? ' · ' + x.nn + ' fraze apropiate' : ''}</span></h3>${fr ? `<p class="ex">${fr}</p>` : ''}${nr}</div>`;
     }).join('') : '<p class="empty">Nicio potrivire cu lucrările găsite.</p>') +
+    `<div class="row" style="margin:18px 0"><button id="litCopy" type="button">Copiază raportul</button><span id="litCopyMsg" class="mut" role="status"></span></div>` +
+    `<h3>Textul, cu potrivirile colorate după sursă</h3><div id="litHl" class="hl"></div><h3 style="margin-top:28px">Fragmente identice</h3><div id="litFr"></div><h3 style="margin-top:28px">Fraze parafrazate apropiat</h3><div id="litNear"></div>` +
     `<details><summary>Toate lucrările comparate (${srcs.length})</summary>${srcs.map((s) => `<p class="ex">${link(s)}${tag(s)}</p>`).join('')}</details>` +
     `<details><summary>Frazele căutate (${qs.length})</summary>${qs.map((q) => `<p class="ex">${esc(cut(q.sentence, 220))}</p>`).join('')}</details>`;
+  simRender(text, r, srcs, { hl: $('#litHl'), frags: $('#litFr'), near: $('#litNear') });
+  $('#litCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(makeReport('Raport de similitudine (literatură)', r, srcs, o, text).join('\n')); $('#litCopyMsg').textContent = 'Copiat.'; } catch (e) { $('#litCopyMsg').textContent = 'Browserul n-a permis copierea.'; }
+  });
 });
 
 // ---------- file și pornire ----------
