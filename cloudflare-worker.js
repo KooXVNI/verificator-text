@@ -4,6 +4,9 @@
 //   S2_KEY   = cheia Semantic Scholar (opțională; fără ea, Semantic Scholar refuză des cererile)
 const ORIGIN = 'https://kooxvni.github.io';
 const UA = 'VerificatorText/1.0 (https://github.com/KooXVNI/verificator-text)';
+// baze de date deschise, întrebate prin /api?u=...
+const API_HOSTS = new Set(['api.crossref.org', 'doaj.org', 'zenodo.org', 'api.archives-ouvertes.fr', 'export.arxiv.org', 'api.unpaywall.org', 'api.openaire.eu']);
+const MAX_FILE = 30 * 1024 * 1024;
 
 export default {
   async fetch(req, env) {
@@ -20,6 +23,7 @@ export default {
     const badQ = !q || q.length > 500;
     let target;
     const headers = { 'User-Agent': UA };
+    let fileMode = false;
 
     switch (u.pathname) {
       case '/search': // CORE
@@ -47,13 +51,34 @@ export default {
         target = 'https://api.semanticscholar.org/graph/v1/snippet/search?' + new URLSearchParams({ query: q, limit });
         if (env.S2_KEY) headers['x-api-key'] = env.S2_KEY;
         break;
+      case '/api': { // Crossref, DOAJ, Zenodo, HAL, arXiv, Unpaywall, OpenAIRE
+        let t;
+        try { t = new URL(p.get('u') || ''); } catch (e) { return bad('Adresă greșită', 400); }
+        if (t.protocol !== 'https:' || !API_HOSTS.has(t.hostname)) return bad('Bază de date nepermisă', 400);
+        target = t.toString();
+        break;
+      }
+      case '/file': { // text integral open access (PDF sau pagină HTML) de la adresa dată de baza de date
+        let t;
+        try { t = new URL(p.get('u') || ''); } catch (e) { return bad('Adresă greșită', 400); }
+        if (t.protocol !== 'https:' && t.protocol !== 'http:') return bad('Adresă greșită', 400);
+        target = t.toString();
+        fileMode = true;
+        break;
+      }
       default:
         return bad('Nu există', 404);
     }
 
-    const r = await fetch(target, { headers });
+    const r = await fetch(target, { headers, redirect: 'follow' });
+    const type = r.headers.get('Content-Type') || 'application/octet-stream';
+    if (fileMode) {
+      if (!/pdf|html|xml|text\/plain/i.test(type)) return bad('Fișier nepermis', 415);
+      const len = parseInt(r.headers.get('Content-Length') || '0', 10);
+      if (len > MAX_FILE) return bad('Fișier prea mare', 413);
+    }
     const h = new Headers(cors);
-    h.set('Content-Type', r.headers.get('Content-Type') || 'application/octet-stream');
+    h.set('Content-Type', type);
     return new Response(r.body, { status: r.status, headers: h });
   },
 };
