@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verificator de text</title>
-<meta name="claude:search" content="Instrument de verificare a textelor științifice, în română și engleză. Compară un text cu sursele încărcate și colorează fragmentele identice și frazele parafrazate apropiat, caută frazele în rezumatele din OpenAlex și semnalează tipare de scris specifice textelor generate de AI. Seamănă cu un verificator de plagiat sau de similitudine; rulează în browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -82,12 +81,13 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <label class="st">Cheie API OpenAlex (necesară pentru texte integrale din OpenAlex)<input id="key" type="password" autocomplete="off"></label>
 <label class="st">E-mail (opțional, recomandat de OpenAlex)<input id="mail" type="email" autocomplete="email"></label>
 </div>
-<p class="mut">Contul OpenAlex gratuit nu cere card: dacă bugetul zilei (1 $) se termină, căutarea se oprește până a doua zi, fără costuri. O căutare costă 0,001 $, un text integral 0,01 $; textele din CORE și Europe PMC sunt gratuite și sunt luate primele. Cheile rămân doar în acest browser.</p>
+<p class="mut">Contul OpenAlex gratuit nu cere card: dacă bugetul zilei (1 $) se termină, căutarea se oprește până a doua zi, fără costuri. O căutare costă 0,001 $, un text integral 0,01 $ (o lucrare de ~2000 de cuvinte, cu toate bucățile, consumă cam 0,3–0,5 $); textele din CORE și Europe PMC sunt gratuite și sunt luate primele. Cheile rămân doar în acest browser.</p>
 </div>
 <div>
 <h3>Cum compară</h3>
 <div class="opts">
 <label>Fraze căutate <select id="k"><option value="0" selected>toate (verificare completă)</option><option>40</option><option>20</option><option>10</option></select></label>
+<label>Bucăți exacte de căutat <select id="chunks"><option value="all" selected>toate bucățile de 8 cuvinte (ca la detectoare)</option><option value="one">una pe frază (mai rapid)</option></select></label>
 <label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>10</option><option selected>20</option><option>40</option></select></label>
 <label>Plagiat de la <input id="n" type="number" min="3" max="15" value="5" style="width:5em"> cuvinte consecutive identice</label>
 <label>Similitudine (reformulare apropiată), prag <select id="thr"><option value="0.45">sensibil (45%)</option><option value="0.55" selected>normal (55%)</option><option value="0.65">strict (65%)</option></select></label>
@@ -536,14 +536,21 @@ const Eng = (() => {
     const scored = ST.map((s) => {
       const ws = [];
       for (let i = s.a; i < s.b && ws.length < 10; i++) if (isContent(T[i].w) && !ws.includes(T[i].w)) ws.push(T[i].w);
+      // bucăți exacte de 8 cuvinte: toate, una după alta, pe toată fraza (ca amprentele n-gram ale detectoarelor)
+      const win = (i) => text.slice(T[i].s, T[i + 7].e).replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+      const good = (i) => { let c = 0; for (let j = i; j < i + 8; j++) if (isContent(T[j].w)) c++; return c >= 3; };
+      const starts = [];
+      for (let i = s.a; i + 8 <= s.b; i += 8) starts.push(i);
+      if (starts.length && s.b - (starts[starts.length - 1] + 8) >= 4) starts.push(s.b - 8);
+      const phrases = starts.filter(good).map(win);
       let best = -1, bi = s.a;
       for (let i = s.a; i + 8 <= s.b; i++) {
         let c = 0;
         for (let j = i; j < i + 8; j++) if (isContent(T[j].w)) c++;
         if (c > best) { best = c; bi = i; }
       }
-      const phrase = best >= 3 ? text.slice(T[bi].s, T[bi + 7].e).replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim() : '';
-      return { s, q: ws.join(' '), n: ws.length, phrase };
+      const phrase = best >= 3 ? win(bi) : '';
+      return { s, q: ws.join(' '), n: ws.length, phrase, phrases };
     }).filter((x) => x.n >= 4);
     let pick = scored;
     if (k && k < scored.length) {
@@ -551,7 +558,7 @@ const Eng = (() => {
       pick = [];
       for (let i = 0; pick.length < k && Math.floor(i) < scored.length; i += step) pick.push(scored[Math.floor(i)]);
     }
-    return pick.map((x) => ({ q: x.q, phrase: x.phrase, sentence: text.slice(x.s.s, x.s.e) }));
+    return pick.map((x) => ({ q: x.q, phrase: x.phrase, phrases: x.phrases, sentence: text.slice(x.s.s, x.s.e) }));
   };
 
   return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart };
@@ -674,7 +681,7 @@ $('#srcAdd').addEventListener('click', () => {
 });
 
 // ---------- setări memorate ----------
-for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k2'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft2']]) {
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k2'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft2'], ['#chunks', 'chunks']]) {
   const el = $(id);
   el.value = LS.get(k, el.value);
   el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
@@ -894,30 +901,42 @@ const runSearch = async (text, status) => {
   let cost = 0, done = 0;
   const provs = [];
   const quote = (p) => '"' + p + '"';
-  const both = async (qo, f) => { const a = await f(qo.q, false); const b = qo.phrase ? await f(qo.phrase, true) : []; return a.concat(b); };
-  if (useOA) provs.push({ name: 'OpenAlex', run: (qo) => both(qo, async (q, ph) => { const r = await oaFetch(ph ? quote(q) : q, $('#mail').value.trim(), $('#key').value.trim()); cost += r.cost; return r.items; }) });
-  if (coreOn) provs.push({ name: 'CORE', run: (qo) => both(qo, async (q, ph) => (await coreFetch(ph ? quote(q) : q, prox, ph)).items) });
-  if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', run: (qo) => both(qo, (q, ph) => epmcFetch(ph ? quote(q) : q, prox, ph)) });
-  if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', run: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
-  if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', run: (qo) => wikiFetch(qo.q, lg, wikiSeen) });
+  // fiecare sursă: căutare după cuvinte-cheie (kw) și, unde se poate, după bucată exactă (ph)
+  const mail = $('#mail').value.trim(), oaKey0 = $('#key').value.trim();
+  if (useOA) provs.push({ name: 'OpenAlex', kw: async (qo) => { const r = await oaFetch(qo.q, mail, oaKey0); cost += r.cost; return r.items; }, ph: async (p) => { const r = await oaFetch(quote(p), mail, oaKey0); cost += r.cost; return r.items; } });
+  if (coreOn) provs.push({ name: 'CORE', kw: async (qo) => (await coreFetch(qo.q, prox, false)).items, ph: async (p) => (await coreFetch(quote(p), prox, true)).items });
+  if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', kw: (qo) => epmcFetch(qo.q, prox, false), ph: (p) => epmcFetch(quote(p), prox, true) });
+  if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', kw: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
+  if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', kw: (qo) => wikiFetch(qo.q, lg, wikiSeen) });
   if (!provs.length && !st.sources.length) { status.textContent = 'Alege cel puțin o bază de date la Setări (CORE, Europe PMC și Semantic Scholar cer adresa intermediarului) sau adaugă surse proprii.'; return; }
   if (!qs.length && !st.sources.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 8 cuvinte.'; return; }
+  const allChunks = $('#chunks').value !== 'one';
+  const tasks = [];
+  if (provs.length) for (const qo of qs) {
+    tasks.push({ kind: 'kw', qo });
+    for (const p of (allChunks ? qo.phrases : (qo.phrase ? [qo.phrase] : []))) tasks.push({ kind: 'ph', p });
+  }
   const works = new Map();
   const t0 = Date.now();
-  for (const qo of (provs.length ? qs : [])) {
-    const left = done ? Math.round(((Date.now() - t0) / done) * (qs.length - done) / 1000) : 0;
-    status.textContent = `Fraza ${done + 1} din ${qs.length} · ${works.size} lucrări găsite` + (left > 5 ? ` · mai durează cca ${left > 90 ? Math.round(left / 60) + ' min' : left + ' s'}` : '');
-    await Promise.all(provs.filter((p) => !p.dead).map(async (p) => {
-      try { for (const w of await p.run(qo)) mergeWork(works, w); p.n429 = 0; }
+  const runTask = async (t) => {
+    await Promise.all(provs.filter((p) => !p.dead && p[t.kind]).map(async (p) => {
+      try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p)) mergeWork(works, w); p.n429 = 0; }
       catch (e) {
-        if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 3) return; // limită temporară: sărim fraza, nu sursa
+        if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 5) { await new Promise((r) => setTimeout(r, 1500)); return; } // limită temporară: sărim căutarea, nu sursa
         p.dead = true;
         notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.message);
       }
     }));
     done++;
-    if (provs.every((p) => p.dead)) break;
-  }
+    const left = Math.round(((Date.now() - t0) / done) * (tasks.length - done) / 1000);
+    status.textContent = `Căutarea ${done} din ${tasks.length} (${qs.length} fraze, ${tasks.length - qs.length} bucăți exacte de 8 cuvinte) · ${works.size} lucrări găsite` + (left > 5 ? ` · mai durează cca ${left > 90 ? Math.round(left / 60) + ' min' : left + ' s'}` : '');
+  };
+  // 3 căutări în paralel
+  let next = 0;
+  await Promise.all([0, 1, 2].map(async () => {
+    while (next < tasks.length && !provs.every((p) => p.dead)) await runTask(tasks[next++]);
+  }));
+  done = qs.length;
   // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
   const byName = new Map();
   for (const w of works.values()) {
