@@ -917,10 +917,10 @@ const wikiFetch = async (q, lg, seen) => {
 // ---------- alte baze deschise (prin intermediar: /api?u=...) ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // cerere cu limită de timp: o bază care nu răspunde nu mai blochează verificarea
-const tfetch = (u, ms) => {
+const tfetch = (u, ms, opts) => {
   const c = new AbortController();
   setTimeout(() => c.abort(), ms || 25000);
-  return fetch(u, { signal: c.signal }).catch((e) => { if (e.name === 'AbortError') { const er = new Error('nu a răspuns la timp'); er.status = 'timeout'; throw er; } throw e; });
+  return fetch(u, { ...(opts || {}), signal: c.signal }).catch((e) => { if (e.name === 'AbortError') { const er = new Error('nu a răspuns la timp'); er.status = 'timeout'; throw er; } throw e; });
 };
 const viaApi = async (prox, url, name) => {
   const res = await tfetch(prox + '/api?u=' + encodeURIComponent(url));
@@ -1016,7 +1016,7 @@ const mergeWork = (works, w) => {
 let LIB = null;
 const loadLib = async () => {
   if (LIB) return LIB;
-  const r = await tfetch('biblioteca-index/index.json?v=' + Math.floor(Date.now() / 3600000), 30000);
+  const r = await tfetch('biblioteca-index/index.json', 30000, { cache: 'no-cache' }); // verifică mereu dacă s-a schimbat (biblioteca crește pe parcurs)
   if (!r.ok) throw httpErr('biblioteca nu e gata încă', r.status);
   const j = await r.json();
   const post = new Map();
