@@ -20,15 +20,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: E zi de colectare?
+        id: zi
+        run: |
+          # automat: pe 15 și în ultima zi a lunii; până se termină prima colectare, la fiecare 3 ore; la cerere sau la modificarea programului, oricând
+          RAMAS=$(node -e "try{const r=require('./biblioteca/raport.json');console.log(r.read?r.read.left:1)}catch(e){console.log(1)}")
+          AZI=$(date -u +%d); MAINE=$(date -u -d tomorrow +%d)
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$RAMAS" != "0" ] || [ "$AZI" = "15" ] || [ "$MAINE" = "01" ]; then echo "da=1" >> "$GITHUB_OUTPUT"; else echo "Azi nu e zi de colectare."; fi
       - name: Pregătire
+        if: steps.zi.outputs.da == '1'
         working-directory: biblioteca
         run: npm ci --no-audit --no-fund
       - name: Colectare
+        if: steps.zi.outputs.da == '1'
         working-directory: biblioteca
         env:
           BUDGET_MIN: '80'
         run: node colecteaza.mjs
       - name: Salvare
+        if: steps.zi.outputs.da == '1'
         run: |
           git config user.name "KooXVNI"
           git config user.email "31535692+KooXVNI@users.noreply.github.com"
