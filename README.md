@@ -9,3 +9,11 @@ Aplicație web pentru verificarea unui text științific (română sau engleză)
 Textele nu se urcă pe niciun server: totul rulează în browser. Fila Literatură trimite doar cuvinte-cheie din câteva fraze către bazele de date bifate. Cheile API se păstrează doar în browserul utilizatorului.
 
 Similitudinea nu înseamnă plagiat: citările corecte, termenii tehnici și denumirile științifice se potrivesc inevitabil.
+
+## Biblioteca de reviste românești
+
+Multe reviste românești de specialitate nu apar (sau apar incomplet) în bazele internaționale. Programul din `biblioteca/` parcurge arhivele lor publice, citește fiecare PDF o singură dată și păstrează doar titlul, autorii, anul, linkul și cuvintele caracteristice, nu textul lucrărilor. La verificare, aplicația alege lucrările apropiate de text și le descarcă de pe site-ul revistei, prin intermediar, ca să le compare integral.
+
+Reviste: USAMV București (seriile A, B, C, D, E, F), Bulletin USAMV Cluj-Napoca (Horticulture, Agriculture), Analele Universității din Craiova (Horticultură), Lucrări Științifice USV Iași (Horticultură, Agronomie), Lucrări Științifice ICDP Pitești-Mărăcineni, Research Journal of Agricultural Science (Timișoara), Analele Universității din Oradea (Protecția Mediului).
+
+Colectarea rulează automat pe GitHub Actions pe 15 și în ultima zi a fiecărei luni (`.github/workflows/biblioteca.yml`); rezultatul e în `biblioteca-index/index.json`, iar starea ultimei rulări în `biblioteca/raport.json`.
