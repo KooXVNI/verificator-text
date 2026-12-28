@@ -1,0 +1,655 @@
+{
+ "mode": "complet",
+ "started": "2026-12-28T12:34:00.998Z",
+ "sources": {
+  "B": {
+   "name": "Scientific Papers. Series B. Horticulture (USAMV București)",
+   "found": 1915,
+   "years": {
+    "2013": 81,
+    "2014": 60,
+    "2015": 71,
+    "2016": 45,
+    "2017": 68,
+    "2018": 116,
+    "2019": 122,
+    "2020": 160,
+    "2021": 150,
+    "2022": 188,
+    "2023": 194,
+    "2024": 216,
+    "2025": 230,
+    "2026": 214
+   },
+   "sample": [
+    {
+     "t": "EFFECTS OF YEAST (SACCHAROMYCES CEREVISIAE) APPLICATION ON LEAF NUTRIENT CONTENT IN '0900 ZIRAAT' SWEET CHERRY CULTIVAR",
+     "a": "Hamide AK, Volkan OKATAN, İbrahim BULDUK, Adrian ASĂNICĂ",
+     "y": 2026,
+     "u": "https://horticulturejournal.usamv.ro/pdf/2026/issue_2/Art1.pdf"
+    },
+    {
+     "t": "EFFECTS OF CHITOSAN AND MELATONIN APPLICATIONS ON LEAF NUTRIENT CONTENTS IN SWEET CHERRY CULTIVARS (PRUNUS AVIUM L.)",
+     "a": "Muhammet Dogukan ARCE, Volkan OKATAN, Adrian ASĂNICĂ, Melike URFALI",
+     "y": 2026,
+     "u": "https://horticulturejournal.usamv.ro/pdf/2026/issue_2/Art2.pdf"
+    },
+    {
+     "t": "EVALUATION OF INTRODUCED PROTANDROUS WALNUT VARIETIES IN THE CENTRAL POMOLOGICAL ZONE OF THE REPUBLIC OF MOLDOVA",
+     "a": "Valerian BALAN, Maria PINTEA, Lilian TABÎRȚĂ",
+     "y": 2026,
+     "u": "https://horticulturejournal.usamv.ro/pdf/2026/issue_2/Art3.pdf"
+    },
+    {
+     "t": "THE QUALITY TEST OF THE BURNT VETIVER (VETIVERIA ZIZANIOIDES) WASTE UTILIZATION AS AN ECO-FRIENDLY MATERIAL POT",
+     "a": "Meylinda Nur PUSPITA, Pristi SUKMASETYA, Selma Siti LUTFIAH",
+     "y": 2013,
+     "u": "https://horticulturejournal.usamv.ro/pdf/vol.LVII/Art80.pdf"
+    },
+    {
+     "t": "TUBER YIELD AND QUALITY OF NINE GENOTYPES YAM BEAN (PACHYRHIZUS SPP.) DUE TO SINK-REPRODUCTIVE PRUNING",
+     "a": "Wieny H. RIZKY, Sofiya HASANI, Agung KARUNIAWAN",
+     "y": 2013,
+     "u": "https://horticulturejournal.usamv.ro/pdf/vol.LVII/Art81.pdf"
+    }
+   ]
+  },
+  "A": {
+   "name": "Scientific Papers. Series A. Agronomy (USAMV București)",
+   "found": 2036,
+   "years": {
+    "2012": 77,
+    "2013": 101,
+    "2014": 81,
+    "2015": 79,
+    "2016": 94,
+    "2017": 89,
+    "2018": 107,
+    "2019": 108,
+    "2020": 158,
+    "2021": 161,
+    "2022": 166,
+    "2023": 180,
+    "2024": 208,
+    "2025": 238,
+    "2026": 189
+   },
+   "sample": [
+    {
+     "t": "GIS-BASED SOIL EROSION SUSCEPTIBILITY MAPPING USING DRAINAGE DENSITY AND RUSLE FACTORS: CASE STUDY IN FLOREȘTI ATU (CLUJ COUNTY, ROMANIA)",
+     "a": "Gabriel BĂDESCU, Mihail SUSINSKI, Cristian VASILE Petre SĂVESCU, Emilia CONSTANTINESCU, Gabriel TĂNASIE",
+     "y": 2026,
+     "u": "https://agronomyjournal.usamv.ro/pdf/2026/issue_2/Art1.pdf"
+    },
+    {
+     "t": "TILLAGE SYSTEMS - IMPACT ON THE ECOSYSTEM- REVIEW",
+     "a": "Alexandru Cristian CÎRJALIU, Mihai GÎDEA, Costică CIONTU",
+     "y": 2026,
+     "u": "https://agronomyjournal.usamv.ro/pdf/2026/issue_2/Art2.pdf"
+    },
+    {
+     "t": "EXPERIMENTAL RESEARCH FOR THE PROMOTION OF TECHNICAL EQUIPMENT FOR CLEARING MOUNDS AND FERTILIZING SOILS OCCUPIED BY GRASSLANDS",
+     "a": "Eugen MARIN, Dragoș MANEA, Gabriel-Valentin GHEORGHE",
+     "y": 2026,
+     "u": "https://agronomyjournal.usamv.ro/pdf/2026/issue_2/Art3.pdf"
+    },
+    {
+     "t": "Changes in the structure of Platanus sp. and Tilia sp. species induced by pollution",
+     "a": "Emilia Brînduşa SĂNDULESCU, Tudor ŞCHIOPU",
+     "y": 2012,
+     "u": "https://agronomyjournal.usamv.ro/pdf/vol55/Art76.pdf"
+    },
+    {
+     "t": "Model and support system prototype for scheduling the beehive emplacement to agricultural and forest melliferous resources",
+     "a": "Virgil VLAD, Nicoleta ION, George COJOCARU, Viorel ION, Adrian LORENŢ",
+     "y": 2012,
+     "u": "https://agronomyjournal.usamv.ro/pdf/vol55/Art77.pdf"
+    }
+   ]
+  },
+  "D": {
+   "name": "Scientific Papers. Series D. Animal Science (USAMV București)",
+   "found": 1818,
+   "years": {
+    "0": 65,
+    "2014": 54,
+    "2015": 69,
+    "2016": 65,
+    "2017": 66,
+    "2018": 109,
+    "2019": 135,
+    "2020": 164,
+    "2021": 157,
+    "2022": 163,
+    "2023": 174,
+    "2024": 182,
+    "2025": 201,
+    "2026": 214
+   },
+   "sample": [
+    {
+     "t": "ECOSANOGENESIS OF THE ECOTYPES OF THE TSURCANA BREED IN THE EXPANSIONIST EVOLUTIONARY CONTEXT OF THE STRUCTURE OF SHEEP BREEDS IN ROMANIA",
+     "a": "Florinel BÎRCĂ, Gheorghe REMAN",
+     "y": 2026,
+     "u": "https://animalsciencejournal.usamv.ro/pdf/2026/issue_2/Art1.pdf"
+    },
+    {
+     "t": "ASSESSING SINGLE NUCLEOTIDE POLYMORPHISMS ASSOCIATED WITH MEAT TENDERNESS IN THE CALPASTATIN GENE IN ROMANIAN SPOTTED CATTLE (SIMMENTAL TYPE)",
+     "a": "Viorica COȘIER, Roxana CENAN",
+     "y": 2026,
+     "u": "https://animalsciencejournal.usamv.ro/pdf/2026/issue_2/Art2.pdf"
+    },
+    {
+     "t": "EVALUATION OF BREEDING MEASURES TO IMPROVE SCRAPIE RESISTANCE IN THE BULGARIAN ILE DE FRANCE POPULATION",
+     "a": "Zhivko DUCHEV, Milena BOZHILOVA-SAKOVA, Evgeniya ACHKAKANOVA",
+     "y": 2026,
+     "u": "https://animalsciencejournal.usamv.ro/pdf/2026/issue_2/Art3.pdf"
+    },
+    {
+     "t": "EXAMINATION OF CONTENT OF HEAVY METALS AND PESTICIDES IN FISH IN THE ACCUMULATION STREZEVO IN THE REPUBLIC OF MACEDONIA",
+     "a": "Rodne NASTOVA, Vasil KOSTOV, Natasha GJORGOVSKA",
+     "y": 0,
+     "u": "https://animalsciencejournal.usamv.ro/pdf/vol.LVI/Art64.pdf"
+    },
+    {
+     "t": "GENETIC EVALUATION IN A POPULATION OF FRASINET CYPRINIDS USED FOR SELECTION TO MAXIMIZE MEAT PRODUCTION",
+     "a": "Carmen Georgeta NICOLAE, Horia GROSU, Mioara COSTACHE, Monica MARIN, Daniela RADU, Alin BÂDILITA, Victor NIŢĂ",
+     "y": 0,
+     "u": "https://animalsciencejournal.usamv.ro/pdf/vol.LVI/Art65.pdf"
+    }
+   ]
+  },
+  "E": {
+   "name": "Scientific Papers. Series E. Land Reclamation, Earth Observation & Surveying, Environmental Engineering (USAMV București)",
+   "found": 793,
+   "years": {
+    "2012": 1,
+    "2013": 29,
+    "2014": 27,
+    "2015": 31,
+    "2016": 18,
+    "2017": 32,
+    "2018": 43,
+    "2019": 30,
+    "2020": 37,
+    "2021": 46,
+    "2022": 66,
+    "2023": 65,
+    "2024": 118,
+    "2025": 135,
+    "2026": 115
+   },
+   "sample": [
+    {
+     "t": "NICKEL SPECIATION AND BIOAVAILABILITY IN SERPENTINE SOILS OF THE EASTERN AND SOUTHERN RHODOPES, BULGARIA",
+     "a": "Violina ANGELOVA",
+     "y": 2026,
+     "u": "https://landreclamationjournal.usamv.ro/pdf/2026/Art1.pdf"
+    },
+    {
+     "t": "POTENTIAL OF SELECTED AROMATIC ASTERACEAE SPECIES FOR THE PHYTOREMEDIATION OF HEAVY METAL - CONTAMINATED SOILS",
+     "a": "Violina ANGELOVA, Maria IHTYAROVA",
+     "y": 2026,
+     "u": "https://landreclamationjournal.usamv.ro/pdf/2026/Art2.pdf"
+    },
+    {
+     "t": "INVESTIGATION OF HYDROCARBON POLLUTION IN THE OIL TERMINAL CONSTANȚA AREA USING ELECTRICAL RESISTIVITY METHODS AND HYDROSTATIC REGIME ANALYSIS",
+     "a": "Sorin ANGHEL, Andrei Gabriel DRAGOS, Gabriel IORDACHE, Bogdan Marius BARAITAREANU, Constanta Alexandra DUDU",
+     "y": 2026,
+     "u": "https://landreclamationjournal.usamv.ro/pdf/2026/Art3.pdf"
+    },
+    {
+     "t": "A SURVEY AT THE POPULATION OF URZICENI, IALOMITA TO DETERMINE THE PROBLEMS FACING THE CITY IN TERMS OF SUSTAINABLE DEVELOPMENT",
+     "a": "Ionut PRAVAT, Gheorghe CAMPEANU",
+     "y": 2013,
+     "u": "https://landreclamationjournal.usamv.ro/pdf/vol.II/Art29.pdf"
+    },
+    {
+     "t": "Current and future status of stands’ regeneration through afforestation",
+     "a": "Mihai DAIA, Constantin ROŞU, Gheorghe PÂRNUŢĂ, Marin TUDOROIU",
+     "y": 2012,
+     "u": "https://landreclamationjournal.usamv.ro/pdf/vol1/art1.pdf"
+    }
+   ]
+  },
+  "F": {
+   "name": "Scientific Bulletin. Series F. Biotechnologies (USAMV București)",
+   "found": 664,
+   "years": {
+    "2012": 33,
+    "2013": 44,
+    "2014": 43,
+    "2015": 61,
+    "2016": 61,
+    "2017": 56,
+    "2018": 36,
+    "2019": 37,
+    "2020": 60,
+    "2021": 39,
+    "2022": 43,
+    "2023": 40,
+    "2024": 40,
+    "2025": 37,
+    "2026": 34
+   },
+   "sample": [
+    {
+     "t": "GERANIUM SP. - A SOURCE OF BIOACTIVE COMPOUNDS AND BIOPRODUCTS WITH PHARMACOLOGICAL POTENTIAL",
+     "a": "Roxana Arabela BUTNARU, Nicoleta RADU, Toma FISTOS, Oksana MULESA Narcisa-Elena BĂBEANU",
+     "y": 2026,
+     "u": "https://biotechnologyjournal.usamv.ro/pdf/2026/issue_2/Art1.pdf"
+    },
+    {
+     "t": "MICROSCOPIC ANALYSIS OF THE STEM AND LEAF OF MELISSA OFFICINALIS L. (LEMON BALM)",
+     "a": "Ovidiu-Ștefan IONESCU, Monica ENACHE",
+     "y": 2026,
+     "u": "https://biotechnologyjournal.usamv.ro/pdf/2026/issue_2/Art2.pdf"
+    },
+    {
+     "t": "OPTIMIZATION OF PHENOLICS EXTRACTION FROM BURDOCK (ARCTIUM LAPPA L.) ROOTS",
+     "a": "Aglaia POPA, Maria-Mihaela ZUGRAVU, Vlad-Teodor GHINEȚ, Andreea-Camelia BALABAN",
+     "y": 2026,
+     "u": "https://biotechnologyjournal.usamv.ro/pdf/2026/issue_2/Art3.pdf"
+    },
+    {
+     "t": "Risk factors for human giardiasis in two Romanian counties",
+     "a": "Mala-Maria STAVRESCU-BEDIVAN, Mioara VARGA",
+     "y": 2012,
+     "u": "https://biotechnologyjournal.usamv.ro/pdf/vol16/art32.pdf"
+    },
+    {
+     "t": "A study of stochastic model to predict the growth evolution of food born moulds",
+     "a": "Mioara VARGA, Florentina MATEI, Mala-Maria STAVRESCU-BEDIVAN",
+     "y": 2012,
+     "u": "https://biotechnologyjournal.usamv.ro/pdf/vol16/art33.pdf"
+    }
+   ]
+  },
+  "C": {
+   "name": "Scientific Works. Series C. Veterinary Medicine (USAMV București)",
+   "found": 822,
+   "years": {
+    "0": 110,
+    "2013": 97,
+    "2014": 50,
+    "2015": 105,
+    "2016": 38,
+    "2017": 53,
+    "2018": 41,
+    "2019": 35,
+    "2020": 28,
+    "2021": 44,
+    "2022": 53,
+    "2023": 51,
+    "2024": 42,
+    "2025": 60,
+    "2026": 15
+   },
+   "sample": [
+    {
+     "t": "HAIR AS A BIOMARKER OF HEAVY METAL EXPOSURE IN CATTLE: METHODOLOGICAL CONSIDERATIONS, VALIDATION, AND ONE HEALTH RELEVANCE",
+     "a": "Mihăiță IORDACHE, Emanuela BADEA, Gheorghe Valentin GORAN",
+     "y": 2026,
+     "u": "https://veterinarymedicinejournal.usamv.ro/pdf/2026/issue_2/Art1.pdf"
+    },
+    {
+     "t": "OUTBREAK OF MAREK’S DISEASE IN GALAȚI COUNTY, ROMANIA: A CASE STUDY",
+     "a": "Ramona-Florina JINGA, Elena-Gabriela IVĂNUȘ, Andreea Georgiana STANCIU, George Laurențiu NICOLAE, Maria-Rodica GURĂU, Elvira GAGNIUC, Emilia CIOBOTARU-PÎRVU",
+     "y": 2026,
+     "u": "https://veterinarymedicinejournal.usamv.ro/pdf/2026/issue_2/Art2.pdf"
+    },
+    {
+     "t": "CLINICAL MANAGEMENT AND CONTROL OF INTERDIGITAL DERMATITIS IN THREE SHEEP FARMS IN ARGEȘ COUNTY, ROMANIA",
+     "a": "Anca ANGHEL, Cătălin MICȘA, Andrei Ovidiu TĂNASE",
+     "y": 2026,
+     "u": "https://veterinarymedicinejournal.usamv.ro/pdf/2026/issue_2/Art3.pdf"
+    },
+    {
+     "t": "OCCURRENCE OF CAMPYLOBACTER SPP. IN ROMANIAN BROILER CHICKEN PRODUCTION SECTOR",
+     "a": "Laurenţiu Tudor, Anca-M. Galiş, Manuella Militaru1), Elena Mitrănescu",
+     "y": 0,
+     "u": "https://veterinarymedicinejournal.usamv.ro/pdf/vol.LVIII_3/Art53.pdf"
+    },
+    {
+     "t": "OPERATION AND HYGIENE OF FOOD ESTABLISHMENTS",
+     "a": "Adrian Vasile, Constantin Lupescu, Rareş Popa",
+     "y": 0,
+     "u": "https://veterinarymedicinejournal.usamv.ro/pdf/vol.LVIII_3/Art54.pdf"
+    }
+   ]
+  },
+  "IH": {
+   "name": "Lucrări Științifice. Seria Horticultură (USV Iași)",
+   "found": 0,
+   "years": {},
+   "sample": []
+  },
+  "PI": {
+   "name": "Lucrări Științifice ICDP Pitești-Mărăcineni",
+   "found": 275,
+   "years": {
+    "2010": 30,
+    "2011": 29,
+    "2012": 21,
+    "2017": 1,
+    "2018": 27,
+    "2019": 17,
+    "2020": 13,
+    "2021": 19,
+    "2022": 28,
+    "2023": 19,
+    "2024": 30,
+    "2025": 22,
+    "2026": 19
+   },
+   "sample": [
+    {
+     "t": "EVALUAREA REZISTENŢEI LA GER A FONDULUI DE GERMOPLASMĂ DE MUR (RUBUSSP.) DE LA ICDP PITEŞTI",
+     "a": "",
+     "y": 2010,
+     "u": "https://publications.icdp.ro/publicatii/Lucrari%202010/057.pdf"
+    },
+    {
+     "t": "SOIURI NOI DE CIREŞ CREATE LA STAŢIUNEA DE CERCETARE-DEZVOLTARE PENTRU POMICULTURĂ BISTRIŢA",
+     "a": "",
+     "y": 2010,
+     "u": "https://publications.icdp.ro/publicatii/Lucrari%202010/058.pdf"
+    },
+    {
+     "t": "TRANSMITEREA ÎN DESCENDENŢĂ A CARACTERISTICILOR „PRODUCŢIA DE FRUCTE” ŞI „GREUTATEA FRUCTELOR” LA HIBRIZII F1 DE PRUN",
+     "a": "",
+     "y": 2010,
+     "u": "https://publications.icdp.ro/publicatii/Lucrari%202010/059.pdf"
+    },
+    {
+     "t": "RECUNOAȘTEREA AUTOMATĂ A PROSPEȚIMII ȘI DEPRECIERII FRUCTELOR FOLOSIND ÎNVĂȚAREA PRIN TRANSFER BAZATĂ PE ANSAMBLURI CNN AUTOMATED FRUIT FRESH AND DAMAGE RECOGNITION USING CNN ENSEMBLE TRANSFER LEARNING",
+     "a": "",
+     "y": 2026,
+     "u": "https://publications.icdp.ro/publicatii/lucrari%202026/18.%20Kumar%20et%20Prashar.pdf"
+    },
+    {
+     "t": "EFECTUL TRATAMENTELOR MICROBIENE PRERECOLTARE CU ACTIVITATE ANTIFUNGICĂ ASUPRA MERILOR EFFECT OF PRE-HARVEST MICROBIAL TREATMENTS WITH FUNGICIDAL ACTIVITY ON APPLE TREES",
+     "a": "",
+     "y": 2026,
+     "u": "https://publications.icdp.ro/publicatii/lucrari%202026/19.%20Pyliak%20et%20al.pdf"
+    }
+   ]
+  },
+  "CJH": {
+   "name": "Bulletin USAMV Cluj-Napoca. Horticulture",
+   "found": 2073,
+   "years": {
+    "2006": 68,
+    "2007": 240,
+    "2008": 361,
+    "2009": 240,
+    "2010": 81,
+    "2011": 246,
+    "2012": 180,
+    "2013": 88,
+    "2014": 85,
+    "2015": 108,
+    "2016": 70,
+    "2017": 37,
+    "2018": 33,
+    "2019": 44,
+    "2020": 53,
+    "2021": 16,
+    "2022": 18,
+    "2023": 27,
+    "2024": 28,
+    "2025": 24,
+    "2026": 26
+   },
+   "sample": [
+    {
+     "t": "Light Quality in Micropropagation: Effects on In Vitro Morphogenesis and Plantlet Development",
+     "a": "Paula OROS Faculty of Horticulture and Business in Rural Development, Research Centre for Biodiversity and Conservation, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, 3-5 Mănăştur Street, 400372, Cluj-Napoca, Romania Luca-Darius COROIAN Faculty of Horticulture and Business in Rural Development, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, Calea Mănaștur 3-5, 400372, Cluj-Napoca, Romania Corina CĂTANĂ Faculty of Horticulture and Business in Rural Development, Research Centre for Biodiversity and Conservation, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, 3-5 Mănăştur Street, 400372, Cluj-Napoca, Romania",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/horticulture/article/download/15495/13931"
+    },
+    {
+     "t": "Second-Year Assessment of Mulberry Cultivar Performance under Pedoclimatic Conditions in Băneasa Bucharest Region",
+     "a": "Alexandra Maria BARDOȘ MARȚIȘ Research and Development Station for Fruit Tree Growing Băneasa, Ion Ionescu de la Brad Boulevard, No. 4, District 1, Bucharest, zip code 013811, Romania Mihaela OLARU Research and Development Station for Fruit Tree Growing Băneasa, Ion Ionescu de la Brad Boulevard, No. 4, District 1, Bucharest, zip code 013811, Romania Maria DUMITRU Research and Development Station for Fruit Tree Growing Băneasa, Ion Ionescu de la Brad Boulevard, No. 4, District 1, Bucharest, zip code 013811, Romania Damian DRAGOMIR Research and Development Station for Fruit Tree Growing Băneasa, Ion Ionescu de la Brad Boulevard, No. 4, District 1, Bucharest, zip code 013811, Romania Cătălin Viorel OLTENACU Research and Development Station for Fruit Tree Growing Băneasa, Ion Ionescu de la Brad Boulevard, No. 4, District 1, Bucharest, zip code 013811, Romania",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/horticulture/article/download/15511/13932"
+    },
+    {
+     "t": "Fruit Quality and Functional Potential of Crabapple Cultivars Used as Pollenizers in Apple Orchards",
+     "a": "Orsolya BORSAI Faculty of Horticulture and Business in Rural Development, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, Mănăștur St. 3-5, Cluj-Napoca, Cluj, 400372, Romania Viorel MITRE The Academy of Agricultural and Forestry Sciences “Gheorghe Ionescu-Șișești”, Mărăști St., No. 61, Sector 1, Bucharest, Romania Valentin Sebastian DAN Faculty of Horticulture and Business in Rural Development, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, Mănăștur St. 3-5, Cluj-Napoca, Cluj, 400372, Romania Tincuța-Marta GOCAN Faculty of Horticulture and Business in Rural Development, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, Mănăștur St. 3-5, Cluj-Napoca, Cluj, 400372, Romania Daniela Sabina POȘTA Faculty of Engineering and Applied Technologies, University of Life Sciences King Mihai I from Timisoara, 119 Calea Aradului, 300645 Timisoara, Romania Cosmin-Alexandru MIHAI Faculty of Horticulture, University of Agronomic Sciences and Veterinary Medicine of Bucharest, Mărăști St, No. 59, District 1, Bucharest, Romania Catalina DAN Faculty of Horticulture and Business in Rural Development, University of Agricultural Sciences and Veterinary Medicine Cluj-Napoca, Mănăștur St. 3-5, Cluj-Napoca, Cluj, 400372, Romania",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/horticulture/article/download/15513/13933"
+    },
+    {
+     "t": "THE INVESTMENTS – THE PREMISE OF THE AGRICULTURAL DEVELOPMENT",
+     "a": "Florina Oana VIRLANUTA “Dunarea de Jos” University, 47 Domnească Street, Galati Liliana Mihaela MOGA",
+     "y": 2008,
+     "u": "https://journals.usamvcluj.ro/index.php/horticulture/article/download/1160/1142"
+    },
+    {
+     "t": "THE TRANSFORMATION OF ROMANIA’S AGRARIAN COMPARATIVE ADVANTAGE INTO A COMPETITIVE ADVANTAGE",
+     "a": "Florina Oana VIRLANUTA “Dunarea de Jos” University, 47 Domnească Street, Galati Liliana Mihaela MOGA",
+     "y": 2008,
+     "u": "https://journals.usamvcluj.ro/index.php/horticulture/article/download/1162/1143"
+    }
+   ]
+  },
+  "CJA": {
+   "name": "Bulletin USAMV Cluj-Napoca. Agriculture",
+   "found": 1899,
+   "years": {
+    "2006": 133,
+    "2007": 184,
+    "2008": 242,
+    "2009": 269,
+    "2010": 199,
+    "2011": 220,
+    "2012": 164,
+    "2013": 93,
+    "2014": 68,
+    "2015": 125,
+    "2016": 66,
+    "2017": 20,
+    "2018": 10,
+    "2019": 19,
+    "2020": 21,
+    "2021": 7,
+    "2022": 8,
+    "2023": 11,
+    "2024": 13,
+    "2025": 14,
+    "2026": 13
+   },
+   "sample": [
+    {
+     "t": "Invasive Species Corythucha ciliata (Say, 1832) and Corythucha arcuata (Say, 1832)",
+     "a": "Diana DRĂGAN, Arnilva MARA, Horia BUNESCU, Ionuț-Bogdan HULUJAN, Teodora FLORIAN",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/agriculture/article/download/15507/13927"
+    },
+    {
+     "t": "Organ-Specific Biomass Estimation in Apple Orchards Using Terrestrial Laser Scanning and Soil Property Correlation",
+     "a": "Alexandru BURA, Elemer-Emanuel ȘUBA, Marcel DÂRJA",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/agriculture/article/download/15502/13928"
+    },
+    {
+     "t": "Protective Media for Freeze-Drying of Bacteria and Filamentous Fungi",
+     "a": "Tamara SÎRBU, Cristina MOLDOVAN, Valerina SLANINA",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/agriculture/article/download/15505/13929"
+    },
+    {
+     "t": "RESEARCH CONCERNING THE EFFICIENCY OF HYGIENIZATION OF THE WORKING AREAS AT CATTLE SLAUGHTERING",
+     "a": "Dorin Tibulca, C. Man, Mirela Jimborean, Dan Salagean, Maria Craciun, Adela Frigioiu",
+     "y": 2006,
+     "u": "https://journals.usamvcluj.ro/index.php/agriculture/article/download/1709/1678"
+    },
+    {
+     "t": "BIODIVERSITY AND CONSERVATION OF MEDICINAL PLANTS: A CASE STUDY IN THE APUSENI MOUNTAINS IN ROMANIA",
+     "a": "Michler Barbara, I. Rotar, F. Pacurar",
+     "y": 2006,
+     "u": "https://journals.usamvcluj.ro/index.php/agriculture/article/download/1716/1685"
+    }
+   ]
+  },
+  "CVH": {
+   "name": "Annals of the University of Craiova. Biology, Horticulture, Food products processing technology, Environmental engineering",
+   "found": 0,
+   "years": {},
+   "sample": []
+  },
+  "IA": {
+   "error": "fetch failed",
+   "name": "Lucrări Științifice. Seria Agronomie (USV Iași)",
+   "found": 0,
+   "years": {},
+   "sample": []
+  },
+  "TR": {
+   "name": "Research Journal of Agricultural Science (USV Timișoara)",
+   "found": 3466,
+   "years": {
+    "2007": 244,
+    "2008": 305,
+    "2009": 217,
+    "2010": 351,
+    "2011": 215,
+    "2012": 170,
+    "2013": 154,
+    "2014": 150,
+    "2015": 154,
+    "2016": 127,
+    "2017": 142,
+    "2018": 129,
+    "2019": 129,
+    "2020": 109,
+    "2021": 148,
+    "2022": 108,
+    "2023": 139,
+    "2024": 140,
+    "2025": 180,
+    "2026": 155
+   },
+   "sample": [
+    {
+     "t": "QUICK WHEAT CONDITIONING p. 3–7",
+     "a": "Gabriel Bujancă, Paul Pîrşan, Florin Imbrea, Lucian Botoş",
+     "y": 2009,
+     "u": "https://rjas.ro/download/paper_version.paper_file.a2ebe32a356f19d5.3236302e706466.pdf"
+    },
+    {
+     "t": "HYGROSCOPIC PROPRIETIES OF OLEAGINOUS CATTLE CAKES p. 8–11",
+     "a": "Gabriel Bujancă, Paul Pîrşan, Gheorghe David, Florin Imbrea, Lucian Botoş",
+     "y": 2009,
+     "u": "https://rjas.ro/download/paper_version.paper_file.8c28ae47665eb70b.3236312e706466.pdf"
+    },
+    {
+     "t": "PLANT POULATION EFFECTS ON FEW YIELD PARAMETERS IN SOME \"TURDA\" MAIZE HYBRIDS p. 12–15",
+     "a": "Sorin Vasile Câmpean, Voichiţa Haş, Ioan Haş",
+     "y": 2009,
+     "u": "https://rjas.ro/download/paper_version.paper_file.951a83d1ad5c1d0c.3236322e706466.pdf"
+    },
+    {
+     "t": "CLIMATE CHANGE AND THE SPREAD OF PEA PESTS: CHALLENGES FOR SUSTAINABLE AGRICULTURE p. 506–511",
+     "a": "Laura VORNICU1 (ORCID: 0009-0004-4999-893X); Ioana GROZEA1 (ORCID: 0000-0002-2186-4364); Ana-Maria VÎRTEIU1 (ORCID: 0000-0001-5767-5250); Laura ȘMULEAC1 (ORCID: 0000-0003-3901-5691); Raul PAȘCALĂU1 (ORCID: 0000-0001-9335-0939)",
+     "y": 2026,
+     "u": "https://rjas.ro/download/paper_version.paper_file.b479c9cbbdba518e.Vm9ybmljdV8xLnBkZg%253D%253D.pdf"
+    },
+    {
+     "t": "SUSTAINABLE REDUCTION OF PESTICIDE USE IN PEA CULTIVATION THROUGH ECO-FRIENDLY PLANT PROTECTION STRATEGIES p. 512–518",
+     "a": "Laura VORNICU1 (ORCID: 0009-0004-4999-893X); Ioana GROZEA1 (ORCID: 0000-0002-2186-4364); Levente MOLNAR1 (ORCID: 0009-0000-5324-6096,); Laura ȘMULEAC1 (ORCID: 0000-0003-3901-5691); Raul PAȘCALĂU1 (ORCID: 0000-0001-9335-0939)",
+     "y": 2026,
+     "u": "https://rjas.ro/download/paper_version.paper_file.846bc3b5a0e2b75f.Vm9ybmljdV8yLnBkZg%253D%253D.pdf"
+    }
+   ]
+  },
+  "OR": {
+   "name": "Analele Universității din Oradea. Fascicula Protecția Mediului",
+   "found": 1987,
+   "years": {
+    "2001": 9,
+    "2002": 11,
+    "2006": 35,
+    "2007": 16,
+    "2008": 80,
+    "2009": 152,
+    "2010": 151,
+    "2011": 214,
+    "2012": 200,
+    "2013": 147,
+    "2014": 184,
+    "2015": 114,
+    "2016": 119,
+    "2017": 92,
+    "2018": 79,
+    "2019": 68,
+    "2020": 62,
+    "2021": 54,
+    "2022": 49,
+    "2023": 47,
+    "2024": 46,
+    "2025": 58
+   },
+   "sample": [
+    {
+     "t": "Phytochemical Characterization and Antioxidant Activity of Artemisia absinthium L.",
+     "a": "Radu Cosmin BOZGA, Patricia Monica BOZGA",
+     "y": 2025,
+     "u": "https://protmed.uoradea.ro/nou/images/Publicatii/Protectia-mediului/2025A/AGRONOMY/01._Radu_Cosmin_BOZGA.pdf"
+    },
+    {
+     "t": "The Impact of European Funds on Agricultural Farms in North-West Romania",
+     "a": "Florin BORODAN, Brindusa COVACI, Radu BREJEA, Mihai COVACI",
+     "y": 2025,
+     "u": "https://protmed.uoradea.ro/nou/images/Publicatii/Protectia-mediului/2025A/AGRONOMY/02._Florin_BORODAN_01.pdf"
+    },
+    {
+     "t": "Assessment of Soil Contamination by Petroleum Hydrocarbons and Remediation Measures at Well 251, Scărișoara Nouă, Satu Mare County",
+     "a": "Radu Petru BREJEA, Mădălina BOROȘ, Raul-Dacian VIDICAN, Nicu Cornel SABĂU, David- Emanuel BARA",
+     "y": 2025,
+     "u": "https://protmed.uoradea.ro/nou/images/Publicatii/Protectia-mediului/2025A/AGRONOMY/03._Radu_BREJEA_01.pdf"
+    },
+    {
+     "t": "RECOVERY AND REUSABLE POSSIBILITIES OF EXHAUSTED KIESELGHUR RESULTED AS INDUSTRIAL WASTE BY MANUFACTURING PROCESS OF VEGETABLE OILS",
+     "a": "34. Ungur P., P. A. Pop, M. Prichici, V. Blaga",
+     "y": 2006,
+     "u": "https://protmed.uoradea.ro/facultate/anale/protectia_mediului/2006/34.%20Ungur%20P.pdf"
+    },
+    {
+     "t": "IMPACT OF THE ACTIVITY OF PRODUCING CHEMICAL COAGULANTS UPON THE ENVIRONMENT QUALITY",
+     "a": "35. Vicaş G., O. Mintaş, I. Mintaş",
+     "y": 2006,
+     "u": "https://protmed.uoradea.ro/facultate/anale/protectia_mediului/2006/35.Vicas%20G.pdf"
+    }
+   ]
+  }
+ },
+ "read": {
+  "done": 0,
+  "failed": 0,
+  "left": 17748
+ },
+ "index": {
+  "docs": 0,
+  "terms": 0,
+  "bytes": 1090,
+  "perJournal": {
+   "B": 0,
+   "A": 0,
+   "D": 0,
+   "E": 0,
+   "F": 0,
+   "C": 0,
+   "IH": 0,
+   "PI": 0,
+   "CJH": 0,
+   "CJA": 0,
+   "CVH": 0,
+   "IA": 0,
+   "TR": 0,
+   "OR": 0
+  }
+ },
+ "finished": "2026-12-28T13:56:48.118Z"
+}
