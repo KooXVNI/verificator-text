@@ -30,12 +30,15 @@ jobs:
       - name: Pregătire
         if: steps.zi.outputs.da == '1'
         working-directory: biblioteca
-        run: npm ci --no-audit --no-fund
+        run: |
+          git config --global user.name "KooXVNI"
+          git config --global user.email "31535692+KooXVNI@users.noreply.github.com"
+          npm ci --no-audit --no-fund
       - name: Colectare
         if: steps.zi.outputs.da == '1'
         working-directory: biblioteca
         env:
-          BUDGET_MIN: '80'
+          BUDGET_MIN: '300'
         run: node colecteaza.mjs
       - name: Salvare
         if: steps.zi.outputs.da == '1'

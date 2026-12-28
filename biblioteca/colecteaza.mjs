@@ -7,6 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import * as cheerio from 'cheerio';
+import { execSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const Eng = require('./engine.cjs');
@@ -155,7 +156,7 @@ const listOjs = async (src) => {
     let $;
     try { $ = await page(src.base + '/issue/archive' + (p > 1 ? '/' + p : '')); } catch (e) { break; }
     const before = issues.size;
-    $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/\/issue\/view\/\d+\/?$/.test(h)) issues.add(abs(h, src.base + '/')); });
+    $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/\/issue\/view\/[^/?#]+\/?$/.test(h)) issues.add(abs(h, src.base + '/')); });
     if (issues.size === before) break;
   }
   for (const iu of issues) {
@@ -163,14 +164,14 @@ const listOjs = async (src) => {
     try { $i = await page(iu); } catch (e) { continue; }
     const issueYear = yearOf(clean($i('h1, h2, .page_title, title').first().text()));
     const arts = new Set();
-    $i('a').each((_, a) => { const h = $i(a).attr('href') || ''; if (/\/article\/view\/\d+\/?$/.test(h)) arts.add(abs(h, src.base + '/')); });
+    $i('a').each((_, a) => { const h = $i(a).attr('href') || ''; if (/\/article\/view\/[^/?#]+\/?$/.test(h)) arts.add(abs(h, src.base + '/')); });
     for (const au of arts) {
       let $a;
       try { $a = await page(au); } catch (e) { continue; }
       const meta = (n) => $a('meta[name="' + n + '"]').map((_, m) => $a(m).attr('content')).get();
       let pdf = meta('citation_pdf_url')[0] || '';
       if (!pdf) {
-        const id = au.match(/article\/view\/(\d+)/)[1];
+        const id = au.match(/article\/view\/([^/?#]+)/)[1];
         $a('a').each((_, a) => {
           const h = $a(a).attr('href') || '';
           const m = h.match(new RegExp('article\\/(?:view|download)\\/' + id + '\\/(\\d+)'));
@@ -366,12 +367,20 @@ const main = async () => {
   const report = { mode: MODE, started: new Date().toISOString(), sources: {} };
   const caches = {};
   const lists = {};
+  // listele de lucrări se refac doar dacă au mai mult de 10 zile (la colectările de pe 15 și de la sfârșit de lună); între timp se citesc PDF-urile rămase
   for (const src of SOURCES) {
     caches[src.code] = loadCache(src.code);
-    try {
-      lists[src.code] = await LISTERS[src.kind](src);
-      const seen = new Set(); lists[src.code] = lists[src.code].filter((p) => p.u && !seen.has(p.u) && seen.add(p.u));
-    } catch (e) { lists[src.code] = []; report.sources[src.code] = { error: String(e.message || e) }; }
+    const c = caches[src.code];
+    const fresh = c.list && c.list.length && Date.now() - (c.listedAt || 0) < 10 * 86400000;
+    if (fresh) { lists[src.code] = c.list; console.log(src.code, c.list.length, 'lucrări (listă salvată)'); }
+    else {
+      try {
+        lists[src.code] = await LISTERS[src.kind](src);
+        const seen = new Set(); lists[src.code] = lists[src.code].filter((p) => p.u && !seen.has(p.u) && seen.add(p.u));
+        if (lists[src.code].length) { c.list = lists[src.code]; c.listedAt = Date.now(); saveCache(src.code, c); }
+        else if (c.list) lists[src.code] = c.list; // site căzut azi: rămâne lista veche
+      } catch (e) { lists[src.code] = c.list || []; report.sources[src.code] = { error: String(e.message || e) }; }
+    }
     const L = lists[src.code];
     const years = {};
     for (const p of L) years[p.y] = (years[p.y] || 0) + 1;
@@ -386,7 +395,21 @@ const main = async () => {
       if (!c || (c.err && c.err < 3)) todo.push({ src, p });
     }
     todo.sort((a, b) => (b.p.y - a.p.y) || (a.src.code < b.src.code ? -1 : 1));
-    let done = 0, failed = 0, next = 0;
+    let done = 0, failed = 0, next = 0, lastCk = Date.now(), ckBusy = false;
+    // la fiecare 40 de minute: salvează, refă indexul și îl publică, ca biblioteca să crească pe parcurs
+    const checkpoint = () => {
+      if (ckBusy || !process.env.GITHUB_ACTIONS) return;
+      ckBusy = true;
+      try {
+        for (const s of SOURCES) saveCache(s.code, caches[s.code]);
+        report.read = { done, failed, left: todo.length - next };
+        buildIndex(caches, report);
+        fs.writeFileSync(path.join(DIR, 'raport.json'), JSON.stringify(report, null, 1));
+        execSync('git add biblioteca/raport.json biblioteca/cache biblioteca-index && (git diff --cached --quiet || (git commit -q -m "Biblioteca: actualizare automată (pe parcurs)" && git pull -q --rebase origin main && git push -q origin main))', { cwd: ROOT, stdio: 'inherit', shell: '/bin/bash' });
+        console.log('salvat pe parcurs:', done, 'citite');
+      } catch (e) { console.log('salvarea pe parcurs a eșuat:', e.message); }
+      lastCk = Date.now(); ckBusy = false;
+    };
     const worker = async () => {
       while (next < todo.length && Date.now() - T0 < BUDGET_MS) {
         const { src, p } = todo[next++];
@@ -406,6 +429,7 @@ const main = async () => {
           failed++;
         }
         if ((done + failed) % 50 === 0) { console.log('citite', done, 'eșuate', failed, 'din', todo.length); for (const s of SOURCES) saveCache(s.code, caches[s.code]); }
+        if (Date.now() - lastCk > 40 * 60000) checkpoint();
       }
     };
     await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
