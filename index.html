@@ -73,7 +73,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <h3>Unde caută</h3>
 <div class="opts">
 <label class="ck"><input id="useOA" type="checkbox" checked> OpenAlex (titluri, rezumate, texte integrale)</label>
-<label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; PDF-uri gratuite; max. 150 de căutări pe verificare; prin intermediar)</label>
+<label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; caută bucăți exacte în textele integrale; max. 30 de căutări, CORE permite doar 10 pe minut; prin intermediar)</label>
 <label class="ck"><input id="useEPMC" type="checkbox" checked> Europe PMC (științele vieții, inclusiv Agricola; text integral gratuit; prin intermediar)</label>
 <label class="ck"><input id="useS2" type="checkbox" checked> Semantic Scholar (fragmente din corpul articolelor; prin intermediar)</label>
 <label class="ck"><input id="useWiki" type="checkbox" checked> Wikipedia (în limba textului)</label>
@@ -822,7 +822,11 @@ const coreFetch = async (q, proxy, raw) => {
   u.searchParams.set('q', raw ? q : q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
   const res = await tfetch(u);
-  if (!res.ok) throw httpErr(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri)' : ''), res.status);
+  if (!res.ok) {
+    const e = httpErr(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri)' : ''), res.status);
+    e.retryAt = Date.parse(res.headers.get('X-RateLimit-Retry-After') || '') || 0; // când permite CORE următoarea cerere
+    throw e;
+  }
   const j = await res.json();
   return {
     items: (j.results || []).map((w) => {
@@ -993,15 +997,23 @@ const runSearch = async (text, status) => {
   const lg = Eng.ai(text).lg, wikiSeen = new Set();
   let cost = 0, done = 0;
   const provs = [];
+  const CORE_MAX = 30;
+  let coreStride = 1;
   const quote = (p) => '"' + p + '"';
   // fiecare sursă: căutare după cuvinte-cheie (kw) și, unde se poate, după bucată exactă (ph)
   const mail = $('#mail').value.trim(), oaKey0 = $('#key').value.trim();
   if (useOA) provs.push({ name: 'OpenAlex', kw: async (qo) => { const r = await oaFetch(qo.q, mail, oaKey0); cost += r.cost; return r.items; }, ph: async (p) => { const r = await oaFetch(quote(p), mail, oaKey0); cost += r.cost; return r.items; } });
-  // CORE permite 5 cereri la 10 secunde: câte una la 2,1 s, în paralel cu restul, max. 150 pe verificare
+  // CORE permite 10 cereri pe minut (măsurat: X-RateLimit-Limit 10, fereastră de ~60 s), iar o cerere trimisă cât e blocat prelungește blocarea.
+  // De aceea: doar bucăți exacte (CORE caută în textele integrale), câte una la 6,5 s, max. CORE_MAX, alese uniform din tot textul.
   if (coreOn) {
     let chain = Promise.resolve(), n = 0;
-    const qC = (f) => { if (++n > 150) return Promise.resolve([]); const run = chain.then(f); chain = run.catch(() => {}).then(() => sleep(2100)); return run; };
-    provs.push({ name: 'CORE', bg: true, kw: (qo) => qC(async () => (await coreFetch(qo.q, prox, false)).items), ph: (p) => qC(async () => (await coreFetch(quote(p), prox, true)).items) });
+    const qC = (f) => {
+      if (++n > CORE_MAX) return Promise.resolve([]);
+      const run = chain.then(f);
+      chain = run.then(() => sleep(6500), (e) => sleep(e.retryAt ? Math.min(65000, Math.max(6500, e.retryAt - Date.now() + 1000)) : 6500));
+      return run;
+    };
+    provs.push({ name: 'CORE', bg: true, ph: (p, t) => (t.pi % coreStride ? Promise.resolve([]) : qC(async () => (await coreFetch(quote(p), prox, true)).items)) });
   }
   if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', kw: (qo) => epmcFetch(qo.q, prox, false), ph: (p) => epmcFetch(quote(p), prox, true) });
   if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', kw: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
@@ -1024,19 +1036,22 @@ const runSearch = async (text, status) => {
   if (!qs.length && !st.sources.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 8 cuvinte.'; return; }
   const allChunks = $('#chunks').value !== 'one';
   const tasks = [];
+  let nPh = 0;
   if (provs.length) for (const qo of qs) {
     tasks.push({ kind: 'kw', qo });
-    for (const p of (allChunks ? qo.phrases : (qo.phrase ? [qo.phrase] : []))) tasks.push({ kind: 'ph', p });
+    for (const p of (allChunks ? qo.phrases : (qo.phrase ? [qo.phrase] : []))) tasks.push({ kind: 'ph', p, pi: nPh++ });
   }
+  coreStride = Math.max(1, Math.ceil(nPh / CORE_MAX));
   const works = new Map();
   const t0 = Date.now();
   const bgRuns = [];
   let bgDone = 0;
   const ask = async (p, t) => {
-    try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p)) mergeWork(works, w); p.n429 = 0; p.nTo = 0; }
+    try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p, t)) mergeWork(works, w); p.n429 = 0; p.nTo = 0; p.n5xx = 0; }
     catch (e) {
       if (p.dead) return;
       if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 5) { await sleep(1500); return; } // limită temporară: sărim căutarea, nu sursa
+      if (e.status >= 500 && e.status < 600 && (p.n5xx = (p.n5xx || 0) + 1) < 4) { p.slowN = (p.slowN || 0) + 1; return; } // eroare trecătoare a serverului: sărim căutarea
       if (e.status === 'timeout') { p.slowN = (p.slowN || 0) + 1; if ((p.nTo = (p.nTo || 0) + 1) < 3) return; } // răspuns întârziat: sărim căutarea; după 3 la rând oprim sursa
       p.dead = true;
       notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.status === 'timeout' ? `${p.name} oprit: nu a răspuns la timp de 3 ori la rând` : e.message);
@@ -1062,7 +1077,7 @@ const runSearch = async (text, status) => {
     await Promise.all(bgRuns);
     clearInterval(tick);
   }
-  for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (nu a răspuns la timp)`);
+  for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (nu a răspuns la timp sau a avut o eroare trecătoare)`);
   done = qs.length;
   // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
   const byName = new Map();

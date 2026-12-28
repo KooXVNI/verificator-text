@@ -79,6 +79,10 @@ export default {
     }
     const h = new Headers(cors);
     h.set('Content-Type', type);
+    // limitele de cereri ale bazei de date ajung la aplicație, ca să știe cât să aștepte
+    const lim = [];
+    for (const [k, v] of r.headers) if (/^(x-ratelimit|retry-after)/i.test(k)) { h.set(k, v); lim.push(k); }
+    if (lim.length) h.set('Access-Control-Expose-Headers', lim.join(', '));
     return new Response(r.body, { status: r.status, headers: h });
   },
 };
