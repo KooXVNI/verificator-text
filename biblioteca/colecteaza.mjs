@@ -334,7 +334,7 @@ const listAfst = async (src) => {
     $i('a').each((_, a) => {
       const h = $i(a).attr('href') || '';
       const t = clean($i(a).text());
-      if (!/wp-content\/uploads\/.+\.pdf$/i.test(h) || t.length < 15 || /template|cover|content/i.test(h)) return;
+      if (!/wp-content\/uploads\/.+\.pdf$/i.test(h) || t.length < 15 || /template|cover|contents?[_.]/i.test(h.split('/').pop())) return;
       const box = clean($i(a).closest('p, li, td').text());
       const au = box.startsWith(t) ? box.slice(t.length).trim() : '';
       out.push({ t, a: au, y: yearOf(iu) || yearOf(h), u: abs(h, src.base) });
