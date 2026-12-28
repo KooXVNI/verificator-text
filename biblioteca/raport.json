@@ -1,6 +1,6 @@
 {
  "mode": "complet",
- "started": "2026-12-28T12:34:00.998Z",
+ "started": "2026-12-28T14:28:42.062Z",
  "sources": {
   "B": {
    "name": "Scientific Papers. Series B. Horticulture (USAMV București)",
@@ -436,7 +436,7 @@
   },
   "CJA": {
    "name": "Bulletin USAMV Cluj-Napoca. Agriculture",
-   "found": 1899,
+   "found": 1910,
    "years": {
     "2006": 133,
     "2007": 184,
@@ -450,7 +450,7 @@
     "2015": 125,
     "2016": 66,
     "2017": 20,
-    "2018": 10,
+    "2018": 21,
     "2019": 19,
     "2020": 21,
     "2021": 7,
@@ -495,9 +495,187 @@
   },
   "CVH": {
    "name": "Annals of the University of Craiova. Biology, Horticulture, Food products processing technology, Environmental engineering",
-   "found": 0,
-   "years": {},
-   "sample": []
+   "found": 359,
+   "years": {
+    "2022": 57,
+    "2023": 49,
+    "2024": 77,
+    "2025": 99,
+    "2026": 77
+   },
+   "sample": [
+    {
+     "t": "EFFECTS OF HYPOTHERMIC STRESS APPLIED TO SEEDS BEFORE GERMINATION ON THE PARAMETERS OF THE PHOTOSYNTHETIC APPARATUS OF MAIZE PLANTS",
+     "a": "Maria Cauș, Nicolai Platovschii",
+     "y": 2024,
+     "u": "https://anale-horticultura.reviste.ucv.ro/index.php/bihpt/article/download/132/125"
+    },
+    {
+     "t": "SUCCULENT PLANTS IN CONTEMPORARY FLORAL DESIGN",
+     "a": "Manuela Manda , Carmen Nicu, Alina Ilie",
+     "y": 2024,
+     "u": "https://anale-horticultura.reviste.ucv.ro/index.php/bihpt/article/download/148/141"
+    },
+    {
+     "t": "RESEARCH ON THE INFLUENCE OF SOME ORGANIC PRODUCTS ON THE DEVELOPMENT OF LAVANDULA ANGUSTIFOLIA MILL. PLANTS",
+     "a": "Gabriela Oprea (Butnariu) , Monica Luminița Badea , Ligia Ion Ligia, Doru Ioan Marin",
+     "y": 2024,
+     "u": "https://anale-horticultura.reviste.ucv.ro/index.php/bihpt/article/download/164/157"
+    },
+    {
+     "t": "TROPICAL CRAIOVA – ADVANTAGES AND DISADVANTAGES",
+     "a": "Marius Gruia",
+     "y": 2022,
+     "u": "https://anale-horticultura.reviste.ucv.ro/index.php/bihpt/article/download/31/53"
+    },
+    {
+     "t": "INFLUENCE OF REGALIS PLUS PRODUCT ON THE GROWTH AND FRUITING OF APPLE TREES",
+     "a": "Ananie Peșteanu",
+     "y": 2022,
+     "u": "https://anale-horticultura.reviste.ucv.ro/index.php/bihpt/article/download/47/27"
+    }
+   ]
+  },
+  "HMP": {
+   "name": "Hop and Medicinal Plants (USAMV Cluj-Napoca)",
+   "found": 297,
+   "years": {
+    "2008": 43,
+    "2009": 9,
+    "2010": 7,
+    "2012": 15,
+    "2013": 15,
+    "2014": 11,
+    "2015": 8,
+    "2016": 10,
+    "2017": 17,
+    "2018": 15,
+    "2019": 14,
+    "2020": 24,
+    "2021": 23,
+    "2022": 26,
+    "2023": 13,
+    "2024": 19,
+    "2025": 13,
+    "2026": 15
+   },
+   "sample": [
+    {
+     "t": "Agronomic Functions and Medicinal Potential of Cover Crops Eligible under Romania’s DR-02 Intervention",
+     "a": "Alexandru-Robert AVRAM, Matei-Marcel DUDA, Sorin MUNTEAN, Anamaria MĂLINAȘ, Dan-Laurențiu SUCIU, Vasile-Adrian HORGA, Adrian-Vasile MOLDOVAN, Cristina MOLDOVAN",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/hamei/article/download/15548/13959"
+    },
+    {
+     "t": "Dandelion (Taraxacum officinale): From Wild Plant to a Valuable Medicinal Resource",
+     "a": "Claudia A. BALINT, Antonia M.C. ODAGIU, Petru D. BURDUHOS, Andreea D. ONA, Ioana V. BERINDEAN, Leon MUNTEAN",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/hamei/article/download/15549/13960"
+    },
+    {
+     "t": "Artemisia annua L., a Brief Review of the Morphology, Phytochemistry and Multidisciplinary Valorization Perspectives of the Species",
+     "a": "Sergiu Ștefan CIONTEA, Cristina MOLDOVAN, Sorin MUNTEAN, Dan VÂRBAN, Vasile HORGA, Dan-Laurențiu SUCIU, Matei Marcel DUDA",
+     "y": 2026,
+     "u": "https://journals.usamvcluj.ro/index.php/hamei/article/download/15550/13961"
+    },
+    {
+     "t": "DRYING POSSIBILITIES OF ARNICA MONTANA FLOWER HEADS USING LOCAL RESOURCES",
+     "a": "Adriana Morea, Ioan Rotar, Florin Pacurar",
+     "y": 2008,
+     "u": "https://journals.usamvcluj.ro/index.php/hamei/article/download/3064/2924"
+    },
+    {
+     "t": "STUDIES REGARDING THE USE OF MEDICINAL AND AROMATIC PLANTS IN BAKERY PRODUCTS",
+     "a": "Leon Sorin Muntean, Constanta Modoran, Ramona Sos, Simona Man",
+     "y": 2008,
+     "u": "https://journals.usamvcluj.ro/index.php/hamei/article/download/3065/2925"
+    }
+   ]
+  },
+  "AHB": {
+   "name": "Acta Horti Botanici Bucurestiensis (Grădina Botanică București)",
+   "found": 28,
+   "years": {
+    "2022": 6,
+    "2023": 7,
+    "2024": 4,
+    "2025": 4,
+    "2026": 7
+   },
+   "sample": [
+    {
+     "t": "SIMILARITIES AND DIFFERENCES BETWEEN SOME SPECIES OF SECOTIOID AND GASTEROID FUNGI IN ROMANIA",
+     "a": "Ioana SIMION",
+     "y": 2026,
+     "u": "https://journals.unibuc.ro/index.php/ahbb/article/download/4870/4992"
+    },
+    {
+     "t": "RARE AND NEWLY RECORDED PLANTS FROM THE SEMENIC AND ANINA MOUNTAINS (ROMANIA)",
+     "a": "Ioana SIMION, Violeta BORUZ",
+     "y": 2026,
+     "u": "https://journals.unibuc.ro/index.php/ahbb/article/download/4871/4993"
+    },
+    {
+     "t": "COMMUNITY PERCEPTIONS AND USES OF PLANTS IN THE TRADITIONAL GARDENS OF GRECI COMMUNE (MACIN MOUNTAINS)",
+     "a": "Luciana ANDREI , Mihaela URZICEANU",
+     "y": 2026,
+     "u": "https://journals.unibuc.ro/index.php/ahbb/article/download/4872/4994"
+    },
+    {
+     "t": "Contributions to the study of alien invasive species in Harghita county (Romania)",
+     "a": "Sămărghițan Mihaela, Oroian Silvia, Tanase Corneliu",
+     "y": 2022,
+     "u": "https://journals.unibuc.ro/index.php/ahbb/article/download/827/966"
+    },
+    {
+     "t": "Analysis of some families from Carl Studniczka's herbarium",
+     "a": "Vladorić Dalibor, Vlahović Diana, Mitić Božena",
+     "y": 2022,
+     "u": "https://journals.unibuc.ro/index.php/ahbb/article/download/828/967"
+    }
+   ]
+  },
+  "RBL": {
+   "name": "Romanian Biotechnological Letters",
+   "found": 269,
+   "years": {
+    "2020": 49,
+    "2021": 95,
+    "2022": 89,
+    "2023": 36
+   },
+   "sample": [
+    {
+     "t": "Functional Analysis of GαO and InR in Regulating Functional Analysis of GαO and InR in Regulating Longevity in Drosophila melanogaster",
+     "a": "Larisa Sârghie, Carmen Tanasa, Ioana Popa, Robi Tacutu",
+     "y": 2023,
+     "u": "https://journals.unibuc.ro/index.php/rbl/article/download/1187/1290"
+    },
+    {
+     "t": "Influence of low-frequency electromagnetic fields against the germination of wheat (Triticum aestivum L.) seeds",
+     "a": "Petronela Grădinariu, Valentin Brudea, Ioan-Marian Rîşca",
+     "y": 2023,
+     "u": "https://journals.unibuc.ro/index.php/rbl/article/download/1400/1518"
+    },
+    {
+     "t": "Aeromicroflora and Indoor Air Quality: A Narrative Minireview of Sources, Pollutants, and Health Implications",
+     "a": "Raluca Mihaela Micu",
+     "y": 2023,
+     "u": "https://journals.unibuc.ro/index.php/rbl/article/download/1401/1519"
+    },
+    {
+     "t": "Pharmacokinetics of RIF in patients with newly diagnosed, pulmonary tuberculosis. Comparison with pharmacokinetics in healty subjects",
+     "a": "Cristina Mihaela Ghiciuc, Roxana Sandulovici, Constantin Mircioiu, Valentina Anuta, Ion Mircioiu",
+     "y": 2020,
+     "u": "https://journals.unibuc.ro/index.php/rbl/article/download/2493/2609"
+    },
+    {
+     "t": "Innovative approaches for the analysis and decontamination of mycotoxins from feed and milk",
+     "a": "Adina-Mirela Ariton, Sorin Sergiu Chelmu, Andra-Sabina Neculai–Valeanu, Alina Narcisa Postolache, Elena Ungureanu, Șteofil Creangă",
+     "y": 2020,
+     "u": "https://journals.unibuc.ro/index.php/rbl/article/download/2494/2610"
+    }
+   ]
   },
   "IA": {
    "error": "fetch failed",
@@ -623,33 +801,191 @@
      "u": "https://protmed.uoradea.ro/facultate/anale/protectia_mediului/2006/35.Vicas%20G.pdf"
     }
    ]
+  },
+  "TH": {
+   "name": "Journal of Horticulture, Forestry and Biotechnology (USV Timișoara)",
+   "found": 1185,
+   "years": {
+    "2012": 180,
+    "2013": 193,
+    "2014": 134,
+    "2016": 111,
+    "2017": 105,
+    "2018": 94,
+    "2019": 69,
+    "2020": 64,
+    "2021": 73,
+    "2022": 75,
+    "2023": 87
+   },
+   "sample": [
+    {
+     "t": "Endophytic fungi from Vitis vinifera L. isolated in Canary Islands and Azores as potential biocontrol agents of Botrytis cinerea Pers.:Fr.",
+     "a": "Núñez-Trujillo Garoé, Cabrera R., Burgos-Reyes R. Lisbel, Da Silva Evelyn, Giménez Cristina, Cosoveanu Andreea, Brito Nélida",
+     "y": 2012,
+     "u": "https://journal-hfb.usab-tm.ro/engleza/Lucrari/Volum%2016(1)/1Nunez-Trujillo%20Garoe.pdf"
+    },
+    {
+     "t": "Research regarding the frequency of appearance of root-swelling at Turkey oak trees (Quercus cerris) from Bobostea forest (Bihor county)",
+     "a": "Bartha Sz.",
+     "y": 2012,
+     "u": "https://journal-hfb.usab-tm.ro/engleza/Lucrari/Volum%2016(1)/2Bartha%20Szilard.pdf"
+    },
+    {
+     "t": "Researches concerning the physiological and biochemical modifications of the gerbera flowers during storage",
+     "a": "Alexe Constanta, Vintila M., Lamureanu Gh., Doltu Madalina",
+     "y": 2012,
+     "u": "https://journal-hfb.usab-tm.ro/engleza/Lucrari/Volum%2016(1)/3Alexe%20Constanta_1.pdf"
+    },
+    {
+     "t": "Phenotypic variability for some morphological fruit traits of six tomato genotypes under different growing conditions",
+     "a": "Buhai Ioana Marinela, Ciulca S.",
+     "y": 2023,
+     "u": "https://journal-hfb.usab-tm.ro/2023/JHFB_2023_Vol_IV/24.Buhai%20Ioana%20et%20al.pdf"
+    },
+    {
+     "t": "Analysis of the relationships between morphological fruit traits in tomato using correlation and regression",
+     "a": "Buhai Ioana Marinela, Ciulca S.",
+     "y": 2023,
+     "u": "https://journal-hfb.usab-tm.ro/2023/JHFB_2023_Vol_IV/25.Buhai%20Ioana%20et%20al.pdf"
+    }
+   ]
+  },
+  "BG": {
+   "name": "Bulgarian Journal of Agricultural Science",
+   "found": 1125,
+   "years": {
+    "2019": 171,
+    "2020": 181,
+    "2021": 156,
+    "2022": 146,
+    "2023": 94,
+    "2024": 147,
+    "2025": 149,
+    "2026": 81
+   },
+   "sample": [
+    {
+     "t": "Sustainability analysis of dairy cattle farms and their susceptibility to climatic hazards in the semi-arid area of Setif (Algeria)",
+     "a": "",
+     "y": 2019,
+     "u": "https://www.agrojournal.org/25/01-01.pdf"
+    },
+    {
+     "t": "The impact of CAP subsidies on the agricultural enterprise’s production structure",
+     "a": "",
+     "y": 2019,
+     "u": "https://www.agrojournal.org/25/01-02.pdf"
+    },
+    {
+     "t": "Current status and conditions for agritourism development in the Lombardy region",
+     "a": "",
+     "y": 2019,
+     "u": "https://www.agrojournal.org/25/01-03.pdf"
+    },
+    {
+     "t": "Priority substances in Adriatic Sea. Case study: Water of Durres and Vlora ports, Albanian coastline",
+     "a": "",
+     "y": 2026,
+     "u": "https://www.agrojournal.org/32/03-28.pdf"
+    },
+    {
+     "t": "Advanced technologies for developing sorghum-based biscuits",
+     "a": "",
+     "y": 2026,
+     "u": "https://www.agrojournal.org/32/03-29.pdf"
+    }
+   ]
+  },
+  "PP": {
+   "name": "Romanian Journal for Plant Protection (ICDPP București)",
+   "found": 88,
+   "years": {
+    "2000": 1,
+    "2013": 1,
+    "2015": 5,
+    "2016": 2,
+    "2017": 8,
+    "2018": 13,
+    "2019": 2,
+    "2020": 22,
+    "2021": 3,
+    "2022": 5,
+    "2023": 15,
+    "2024": 1,
+    "2025": 10
+   },
+   "sample": [
+    {
+     "t": "CURRENT KNOWLEDGE REGARDING THE SOIL PESTS AND THEIR CONTROL OPTIONS IN MAIZE CROPS FROM SOUTHERN ROMANIA",
+     "a": "soil pests, maize crops, IPM, biological control",
+     "y": 2025,
+     "u": "https://www.rjpp.ro/images/Archive/2025/1.%20Georgescu%20Raluca%20et%20al._RJPP_KNOWLEDGE%20REGARDING%20THE%20SOIL%20PESTS.pdf"
+    },
+    {
+     "t": "POPULATION DYNAMICS OF MAIZE PEST SPECIES IN AN AGROECOSYSTEM WITH AGROFORESTRY SHELTERBELTS IN THE TRANSYLVANIAN PLATEAU",
+     "a": "Adina Tărău, Camelia Urdă, Ana-Maria Vălean, Laura Şopterean, Loredana Suciu, Florin Russu, Nicolae Tritean, Daniela Trifan",
+     "y": 2025,
+     "u": "https://www.rjpp.ro/images/Archive/2025/2.%20Tarau%20Adina%20-%20POPULATION%20DYNAMICS%20OF%20MAIZE%20PEST%20SPECIES.pdf"
+    },
+    {
+     "t": "THE INFLUENCE OF TILLAGE SYSTEMS ON THE OCCURRENCE OF DISEASES AND PESTS ON SPRING CEREALS, IN THE TRANSYLVANIAN PLATEAU",
+     "a": "Felicia CHEȚAN, Adina TĂRĂU, Ana-Maria VĂLEAN, Laura ȘOPTEREAN, Alina ȘIMON, Camelia URD",
+     "y": 2025,
+     "u": "https://www.rjpp.ro/images/Archive/2025/3.%20Chetan%20Felicia%20-%20THE%20INFLUENCE%20OF%20TILLAGE%20SYSTEMS.pdf"
+    },
+    {
+     "t": "SCIENTIFIC NOTE REGARDING BACILLUS STRAINS ANTAGONISTIC TO BOTRYTIS CINEREA GREY MOULD",
+     "a": "Authors: Sergiu Fendrihan",
+     "y": 2015,
+     "u": "https://www.rjpp.ro/images/Archive/2015/13_Fendrihan_-_Scientific_note.pdf"
+    },
+    {
+     "t": "THE PRESENCE OF THE MEDITERRANEAN FRUIT FLY CERATITIS CAPITATA (WIED.), (DIPTERA: TEPHRITIDAE) IN ROMANIA",
+     "a": "Authors:",
+     "y": 2013,
+     "u": "https://www.rjpp.ro/images/2013_17_C-CHIRECEANU_CERATITIS_CAPITATA.pdf"
+    }
+   ]
+  },
+  "FS": {
+   "name": "Annals. Food Science and Technology (Universitatea Valahia Târgoviște)",
+   "found": 0,
+   "years": {},
+   "sample": []
   }
  },
  "read": {
-  "done": 0,
-  "failed": 0,
-  "left": 17748
+  "done": 2396,
+  "failed": 143,
+  "left": 18566
  },
  "index": {
-  "docs": 0,
-  "terms": 0,
-  "bytes": 1090,
+  "docs": 2396,
+  "terms": 33336,
+  "bytes": 1424055,
   "perJournal": {
-   "B": 0,
-   "A": 0,
-   "D": 0,
-   "E": 0,
-   "F": 0,
-   "C": 0,
+   "B": 444,
+   "A": 427,
+   "D": 415,
+   "E": 250,
+   "F": 71,
+   "C": 75,
    "IH": 0,
-   "PI": 0,
-   "CJH": 0,
-   "CJA": 0,
-   "CVH": 0,
+   "PI": 41,
+   "CJH": 50,
+   "CJA": 27,
+   "CVH": 176,
+   "HMP": 28,
+   "AHB": 11,
+   "RBL": 0,
    "IA": 0,
-   "TR": 0,
-   "OR": 0
+   "TR": 83,
+   "OR": 58,
+   "TH": 0,
+   "BG": 230,
+   "PP": 10,
+   "FS": 0
   }
- },
- "finished": "2026-12-28T13:56:48.118Z"
+ }
 }
