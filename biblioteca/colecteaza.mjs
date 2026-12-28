@@ -44,6 +44,7 @@ const SOURCES = [
   { code: 'OR', name: 'Analele Universității din Oradea. Fascicula Protecția Mediului', kind: 'oradea', base: 'https://protmed.uoradea.ro/nou/' },
   { code: 'TH', name: 'Journal of Horticulture, Forestry and Biotechnology (USV Timișoara)', kind: 'jhfb', base: 'https://journal-hfb.usab-tm.ro/engleza/' },
   { code: 'BG', name: 'Bulgarian Journal of Agricultural Science', kind: 'bulgaria', base: 'https://www.agrojournal.org/' },
+  { code: 'PP', name: 'Romanian Journal for Plant Protection (ICDPP București)', kind: 'rjpp', base: 'https://www.rjpp.ro/' },
 ];
 
 // ---------- rețea: o cerere pe secundă la fiecare site ----------
@@ -293,7 +294,31 @@ const listBulgaria = async (src) => {
   return out;
 };
 
-const LISTERS = { jhfb: listJhfb, bulgaria: listBulgaria, usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
+const listRjpp = async (src) => {
+  const out = [];
+  const $ = await page(src.base + 'index.php/archive');
+  const vols = new Set();
+  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/\/index\.php\/archive\/[^/]+$/.test(h)) vols.add(abs(h, src.base)); });
+  for (const vu of vols) {
+    let $v;
+    try { $v = await page(vu); } catch (e) { continue; }
+    let title = '', authors = '';
+    $v('p').each((_, p) => {
+      const st = clean($v(p).children('strong').first().text());
+      const whole = clean($v(p).text());
+      if (st && st === whole && st.length > 15 && !/^abstract/i.test(st)) { title = st; authors = ''; return; }
+      const em = $v(p).find('em').first();
+      if (title && !authors && em.length) authors = clean((em.html() || '').split(/<br\s*\/?>/i)[0].replace(/<[^>]+>/g, ''));
+      $v(p).find('a').each((_, a) => {
+        const h = $v(a).attr('href') || '';
+        if (/\.pdf$/i.test(h) && title) { out.push({ t: title, a: authors, y: yearOf(h) || yearOf(vu), u: abs(h, src.base) }); title = ''; }
+      });
+    });
+  }
+  return out;
+};
+
+const LISTERS = { rjpp: listRjpp, jhfb: listJhfb, bulgaria: listBulgaria, usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
 
 // ---------- citirea PDF-urilor ----------
 const pdfText = async (data) => {
