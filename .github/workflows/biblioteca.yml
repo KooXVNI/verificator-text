@@ -1,0 +1,14 @@
+name: Biblioteca reviste
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'
+permissions:
+  contents: write
+jobs:
+  colectare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "pregatit"
