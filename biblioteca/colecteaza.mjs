@@ -33,6 +33,9 @@ const OJS = [
   ['CJH', 'Bulletin USAMV Cluj-Napoca. Horticulture', 'https://journals.usamvcluj.ro/index.php/horticulture'],
   ['CJA', 'Bulletin USAMV Cluj-Napoca. Agriculture', 'https://journals.usamvcluj.ro/index.php/agriculture'],
   ['CVH', 'Annals of the University of Craiova. Biology, Horticulture, Food products processing technology, Environmental engineering', 'https://anale-horticultura.reviste.ucv.ro/index.php/bihpt'],
+  ['HMP', 'Hop and Medicinal Plants (USAMV Cluj-Napoca)', 'https://journals.usamvcluj.ro/index.php/hamei'],
+  ['AHB', 'Acta Horti Botanici Bucurestiensis (Grădina Botanică București)', 'https://journals.unibuc.ro/index.php/ahbb'],
+  ['RBL', 'Romanian Biotechnological Letters', 'https://journals.unibuc.ro/index.php/rbl'],
 ];
 const SOURCES = [
   ...USAMV.map(([code, name, host]) => ({ code, name, kind: 'usamv', base: 'https://' + host })),
@@ -45,6 +48,7 @@ const SOURCES = [
   { code: 'TH', name: 'Journal of Horticulture, Forestry and Biotechnology (USV Timișoara)', kind: 'jhfb', base: 'https://journal-hfb.usab-tm.ro/engleza/' },
   { code: 'BG', name: 'Bulgarian Journal of Agricultural Science', kind: 'bulgaria', base: 'https://www.agrojournal.org/' },
   { code: 'PP', name: 'Romanian Journal for Plant Protection (ICDPP București)', kind: 'rjpp', base: 'https://www.rjpp.ro/' },
+  { code: 'FS', name: 'Annals. Food Science and Technology (Universitatea Valahia Târgoviște)', kind: 'afst', base: 'https://afst.valahia.ro/' },
 ];
 
 // ---------- rețea: o cerere pe secundă la fiecare site ----------
@@ -318,7 +322,27 @@ const listRjpp = async (src) => {
   return out;
 };
 
-const LISTERS = { rjpp: listRjpp, jhfb: listJhfb, bulgaria: listBulgaria, usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
+const listAfst = async (src) => {
+  const out = [];
+  const issues = new Set([src.base + 'current-issue/']);
+  const $ = await page(src.base + 'issues/');
+  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/afst\.valahia\.ro\/annals-[^/]*\d{4}/.test(h)) issues.add(h); });
+  for (const iu of issues) {
+    let $i;
+    try { $i = await page(iu); } catch (e) { continue; }
+    $i('a').each((_, a) => {
+      const h = $i(a).attr('href') || '';
+      const t = clean($i(a).text());
+      if (!/wp-content\/uploads\/.+\.pdf$/i.test(h) || t.length < 15 || /template|cover|content/i.test(h)) return;
+      const box = clean($i(a).closest('p, li, td').text());
+      const au = box.startsWith(t) ? box.slice(t.length).trim() : '';
+      out.push({ t, a: au, y: yearOf(iu) || yearOf(h), u: abs(h, src.base) });
+    });
+  }
+  return out;
+};
+
+const LISTERS = { afst: listAfst, rjpp: listRjpp, jhfb: listJhfb, bulgaria: listBulgaria, usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
 
 // ---------- citirea PDF-urilor ----------
 const pdfText = async (data) => {
