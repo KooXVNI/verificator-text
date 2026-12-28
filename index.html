@@ -73,7 +73,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <h3>Unde caută</h3>
 <div class="opts">
 <label class="ck"><input id="useOA" type="checkbox" checked> OpenAlex (titluri, rezumate, texte integrale)</label>
-<label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; PDF-uri gratuite; prin intermediar)</label>
+<label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; PDF-uri gratuite; max. 150 de căutări pe verificare; prin intermediar)</label>
 <label class="ck"><input id="useEPMC" type="checkbox" checked> Europe PMC (științele vieții, inclusiv Agricola; text integral gratuit; prin intermediar)</label>
 <label class="ck"><input id="useS2" type="checkbox" checked> Semantic Scholar (fragmente din corpul articolelor; prin intermediar)</label>
 <label class="ck"><input id="useWiki" type="checkbox" checked> Wikipedia (în limba textului)</label>
@@ -997,7 +997,12 @@ const runSearch = async (text, status) => {
   // fiecare sursă: căutare după cuvinte-cheie (kw) și, unde se poate, după bucată exactă (ph)
   const mail = $('#mail').value.trim(), oaKey0 = $('#key').value.trim();
   if (useOA) provs.push({ name: 'OpenAlex', kw: async (qo) => { const r = await oaFetch(qo.q, mail, oaKey0); cost += r.cost; return r.items; }, ph: async (p) => { const r = await oaFetch(quote(p), mail, oaKey0); cost += r.cost; return r.items; } });
-  if (coreOn) provs.push({ name: 'CORE', kw: async (qo) => (await coreFetch(qo.q, prox, false)).items, ph: async (p) => (await coreFetch(quote(p), prox, true)).items });
+  // CORE permite 5 cereri la 10 secunde: câte una la 2,1 s, în paralel cu restul, max. 150 pe verificare
+  if (coreOn) {
+    let chain = Promise.resolve(), n = 0;
+    const qC = (f) => { if (++n > 150) return Promise.resolve([]); const run = chain.then(f); chain = run.catch(() => {}).then(() => sleep(2100)); return run; };
+    provs.push({ name: 'CORE', bg: true, kw: (qo) => qC(async () => (await coreFetch(qo.q, prox, false)).items), ph: (p) => qC(async () => (await coreFetch(quote(p), prox, true)).items) });
+  }
   if (hasProxy && $('#useEPMC').checked) provs.push({ name: 'Europe PMC', kw: (qo) => epmcFetch(qo.q, prox, false), ph: (p) => epmcFetch(quote(p), prox, true) });
   if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', kw: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
   if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', kw: (qo) => wikiFetch(qo.q, lg, wikiSeen) });
@@ -1026,6 +1031,7 @@ const runSearch = async (text, status) => {
   const works = new Map();
   const t0 = Date.now();
   const bgRuns = [];
+  let bgDone = 0;
   const ask = async (p, t) => {
     try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p)) mergeWork(works, w); p.n429 = 0; p.nTo = 0; }
     catch (e) {
@@ -1038,7 +1044,7 @@ const runSearch = async (text, status) => {
   };
   const runTask = async (t) => {
     const ps = provs.filter((p) => !p.dead && p[t.kind]);
-    for (const p of ps.filter((p) => p.bg)) bgRuns.push(ask(p, t));
+    for (const p of ps.filter((p) => p.bg)) bgRuns.push(ask(p, t).then(() => { bgDone++; }));
     await Promise.all(ps.filter((p) => !p.bg).map((p) => ask(p, t)));
     done++;
     const left = Math.round(((Date.now() - t0) / done) * (tasks.length - done) / 1000);
@@ -1050,8 +1056,11 @@ const runSearch = async (text, status) => {
     while (next < tasks.length && !provs.every((p) => p.dead)) await runTask(tasks[next++]);
   }));
   if (bgRuns.length) {
-    status.textContent = `Aștept ultimele răspunsuri de la ${provs.filter((p) => p.bg && !p.dead).map((p) => p.name).join(', ')} · ${works.size} lucrări găsite`;
+    const show = () => { status.textContent = `Aștept răspunsurile de la ${provs.filter((p) => p.bg && !p.dead).map((p) => p.name).join(', ')} (bazele cu limită de cereri): ${bgDone} din ${bgRuns.length} · ${works.size} lucrări găsite`; };
+    show();
+    const tick = setInterval(show, 1000);
     await Promise.all(bgRuns);
+    clearInterval(tick);
   }
   for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (nu a răspuns la timp)`);
   done = qs.length;
