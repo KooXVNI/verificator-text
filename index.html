@@ -940,7 +940,7 @@ const arxivFetch = async (q, prox) => {
   });
 };
 const openaireFetch = async (q, prox) => {
-  const u = new URL('https://api.openaire.eu/graph/v1/researchProducts');
+  const u = new URL('https://api.openaire.eu/graph/v2/researchProducts');
   u.searchParams.set('search', q.split(' ').slice(0, 6).join(' ')); u.searchParams.set('pageSize', '5'); u.searchParams.set('type', 'publication');
   const j = await (await viaApi(prox, u.toString(), 'OpenAIRE')).json();
   return (j.results || []).map((r) => {
@@ -1084,9 +1084,7 @@ const runSearch = async (text, status) => {
       .filter((x) => !x.s.full && ((coreOn && x.s.pdfId) || (hasProxy && (x.s.pmcid || x.s.ftUrl || (upw && x.s.key.startsWith('doi:')))) || (oaFT && x.s.wid && x.s.hasXml !== false)))
       .sort((a, b) => b.sc - a.sc).slice(0, nFT);
     let k = 0, coreBlocked = false, oaBlocked = false;
-    for (const c of cands) {
-      k++;
-      status.textContent = `Descarc textul integral ${k} din ${cands.length} · ${got} reușite`;
+    const one = async (c) => {
       let t = '';
       if (coreOn && c.s.pdfId && !coreBlocked) {
         try {
@@ -1114,7 +1112,13 @@ const runSearch = async (text, status) => {
         } catch (e) { if (e.status !== 'timeout') { oaBlocked = true; notes.push('textele integrale OpenAlex nu se pot descărca din browser (conexiune blocată)'); } }
       }
       if (t.length > 500) { c.s.text = c.s.name + '. ' + t.slice(0, 400000); c.s.full = true; c.s.T = null; got++; }
-    }
+      k++;
+      status.textContent = `Descarc textele integrale: ${k} din ${cands.length} · ${got} reușite`;
+    };
+    // 3 descărcări în paralel
+    status.textContent = `Descarc textele integrale: 0 din ${cands.length}`;
+    let nx = 0;
+    await Promise.all([0, 1, 2].map(async () => { while (nx < cands.length) await one(cands[nx++]); }));
   }
   for (const so of st.sources) srcs.push({ key: 'own' + so.id, origin: 'sursă încărcată', full: true, hits: 1, title: so.name, name: so.name, text: so.text, T: so.T, url: '' });
   const r = Eng.similarity(text, srcs, o);
