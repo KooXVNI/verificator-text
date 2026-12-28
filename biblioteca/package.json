@@ -1,0 +1,9 @@
+{
+  "name": "biblioteca-verificator",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cheerio": "1.0.0",
+    "pdfjs-dist": "3.11.174"
+  }
+}

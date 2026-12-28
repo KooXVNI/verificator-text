@@ -1,14 +1,39 @@
 name: Biblioteca reviste
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['biblioteca/colecteaza.mjs', 'biblioteca/mod.txt', 'biblioteca/package.json', '.github/workflows/biblioteca.yml']
   schedule:
-    - cron: '17 3 * * 0'
+    - cron: '17 1 * * *'
 permissions:
   contents: write
+concurrency:
+  group: biblioteca
+  cancel-in-progress: false
 jobs:
   colectare:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - run: echo "pregatit"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pregătire
+        working-directory: biblioteca
+        run: npm ci --no-audit --no-fund
+      - name: Colectare
+        working-directory: biblioteca
+        env:
+          BUDGET_MIN: '320'
+        run: node colecteaza.mjs
+      - name: Salvare
+        run: |
+          git config user.name "KooXVNI"
+          git config user.email "31535692+KooXVNI@users.noreply.github.com"
+          git add biblioteca/raport.json biblioteca/cache biblioteca-index 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nimic nou"; exit 0; fi
+          git commit -m "Biblioteca: actualizare automată"
+          git pull --rebase origin main
+          git push origin main
