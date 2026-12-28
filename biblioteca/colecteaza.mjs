@@ -42,6 +42,8 @@ const SOURCES = [
   { code: 'IA', name: 'Lucrări Științifice. Seria Agronomie (USV Iași)', kind: 'iasiAgro', base: 'https://www.uaiasi.ro/revagrois/' },
   { code: 'TR', name: 'Research Journal of Agricultural Science (USV Timișoara)', kind: 'rjas', base: 'https://rjas.ro/' },
   { code: 'OR', name: 'Analele Universității din Oradea. Fascicula Protecția Mediului', kind: 'oradea', base: 'https://protmed.uoradea.ro/nou/' },
+  { code: 'TH', name: 'Journal of Horticulture, Forestry and Biotechnology (USV Timișoara)', kind: 'jhfb', base: 'https://journal-hfb.usab-tm.ro/engleza/' },
+  { code: 'BG', name: 'Bulgarian Journal of Agricultural Science', kind: 'bulgaria', base: 'https://www.agrojournal.org/' },
 ];
 
 // ---------- rețea: o cerere pe secundă la fiecare site ----------
@@ -246,7 +248,52 @@ const listOradea = async (src) => {
   return out;
 };
 
-const LISTERS = { usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
+// autori și titlu în textul linkului: „AUTORI - Titlu” (cu cratimă sau linie)
+const splitAT = (t) => { const m = t.match(/^(.*?)\s+[-–—]\s*(.+)$/); return m ? { a: m[1], t: m[2] } : { a: '', t }; };
+
+const listJhfb = async (src) => {
+  const out = [];
+  const $ = await page(src.base + 'arhiva.html');
+  const years = new Set([src.base + 'jhfb.html']);
+  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/^(jhfb\d*|cs\d+)\.html$/.test(h)) years.add(abs(h, src.base)); });
+  const issues = new Set();
+  for (const yu of years) {
+    let $y;
+    try { $y = await page(yu); } catch (e) { continue; }
+    issues.add(yu);
+    $y('a').each((_, a) => { const h = $y(a).attr('href') || ''; if (/lucrari.*\.html$/i.test(h)) issues.add(abs(h, yu)); });
+  }
+  for (const iu of issues) {
+    let $i;
+    try { $i = await page(iu); } catch (e) { continue; }
+    $i('a').each((_, a) => {
+      const h = $i(a).attr('href') || '';
+      const t = clean($i(a).text());
+      if (!/\.pdf$/i.test(h) || /cuprins|abstract|cover|coperta/i.test(h + ' ' + t) || t.length < 20) return;
+      const x = splitAT(t);
+      out.push({ t: x.t, a: x.a, y: yearOf(h) || yearOf(iu), u: abs(h, iu) });
+    });
+  }
+  return out;
+};
+
+const listBulgaria = async (src) => {
+  const out = [];
+  for (let y = 2012; y <= YEAR; y++) {
+    const f = String(y - 1994).padStart(2, '0');
+    const yu = src.base + f + '/' + f + '.html';
+    let $;
+    try { $ = await page(yu); } catch (e) { continue; }
+    $('a').each((_, a) => {
+      const h = $(a).attr('href') || '';
+      const t = clean($(a).text());
+      if (/^\d\d-\d\d\.html$/.test(h) && t.length > 15) out.push({ t, a: '', y, u: abs(h.replace(/\.html$/, '.pdf'), yu) });
+    });
+  }
+  return out;
+};
+
+const LISTERS = { jhfb: listJhfb, bulgaria: listBulgaria, usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
 
 // ---------- citirea PDF-urilor ----------
 const pdfText = async (data) => {

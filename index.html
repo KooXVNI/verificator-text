@@ -76,7 +76,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; caută bucăți exacte în textele integrale; max. 30 de căutări, CORE permite doar 10 pe minut; prin intermediar)</label>
 <label class="ck"><input id="useEPMC" type="checkbox" checked> Europe PMC (științele vieții, inclusiv Agricola; text integral gratuit; prin intermediar)</label>
 <label class="ck"><input id="useS2" type="checkbox" checked> Semantic Scholar (fragmente din corpul articolelor; prin intermediar)</label>
-<label class="ck"><input id="useLib" type="checkbox" checked> Biblioteca de reviste românești (USAMV București, Cluj, Iași, Craiova, ICDP Pitești; colectată de pe site-urile revistelor, compară textul integral; prin intermediar)</label>
+<label class="ck"><input id="useLib" type="checkbox" checked> Biblioteca de reviste de specialitate care lipsesc din bazele internaționale (USAMV București, Cluj, Craiova, Iași, Timișoara, Oradea, ICDP Pitești, Bulgaria; colectată de pe site-urile revistelor, compară textul integral; prin intermediar)</label>
 <label class="ck"><input id="useWiki" type="checkbox" checked> Wikipedia (în limba textului)</label>
 <label class="ck"><input id="useCR" type="checkbox" checked> Crossref (aproape toate articolele cu DOI; prin intermediar)</label>
 <label class="ck"><input id="useDOAJ" type="checkbox" checked> DOAJ (reviste open access din toată lumea, cu link spre textul integral; prin intermediar)</label>
@@ -1139,10 +1139,10 @@ const runSearch = async (text, status) => {
   for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (sursa a fost lentă, supraîncărcată sau a cerut o pauză)`);
   done = qs.length;
   if ($('#useLib').checked) {
-    if (!hasProxy) notes.push('biblioteca de reviste românești sărită: lipsește adresa intermediarului');
+    if (!hasProxy) notes.push('biblioteca de reviste sărită: lipsește adresa intermediarului');
     else {
       try {
-        status.textContent = 'Caut în biblioteca de reviste românești…';
+        status.textContent = 'Caut în biblioteca de reviste…';
         const lib = await loadLib();
         const ids = libPick(lib, text, qs, +$('#libN').value);
         for (const d of ids) {
@@ -1150,8 +1150,8 @@ const runSearch = async (text, status) => {
           const jn = (lib.journals[jc] || jc).replace(/\s*\(.*$/, '');
           mergeWork(works, item({ key: 'lib:' + u, origin: 'Biblioteca: ' + jn, title: t, year: String(y || 's.a.'), abs: a ? 'Autori: ' + a : '', ftUrl: u, url: u, lib: true }));
         }
-        libInfo = `biblioteca de reviste românești: ${nf(lib.N)} lucrări, ${ids.length} alese pentru comparare`;
-      } catch (e) { notes.push('biblioteca de reviste românești: ' + (e.status === 404 ? 'nu e gata încă' : e.message)); }
+        libInfo = `biblioteca de reviste: ${nf(lib.N)} lucrări, ${ids.length} alese pentru comparare`;
+      } catch (e) { notes.push('biblioteca de reviste: ' + (e.status === 404 ? 'nu e gata încă' : e.message)); }
     }
   }
   // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
