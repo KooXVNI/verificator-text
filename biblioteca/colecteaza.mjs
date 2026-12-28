@@ -39,27 +39,30 @@ const SOURCES = [
   { code: 'IH', name: 'Lucrări Științifice. Seria Horticultură (USV Iași)', kind: 'iasi', base: 'https://www.uaiasi.ro/revista_horti/' },
   { code: 'PI', name: 'Lucrări Științifice ICDP Pitești-Mărăcineni', kind: 'icdp', base: 'https://publications.icdp.ro/' },
   ...OJS.map(([code, name, base]) => ({ code, name, kind: 'ojs', base })),
+  { code: 'IA', name: 'Lucrări Științifice. Seria Agronomie (USV Iași)', kind: 'iasiAgro', base: 'https://www.uaiasi.ro/revagrois/' },
+  { code: 'TR', name: 'Research Journal of Agricultural Science (USV Timișoara)', kind: 'rjas', base: 'https://rjas.ro/' },
+  { code: 'OR', name: 'Analele Universității din Oradea. Fascicula Protecția Mediului', kind: 'oradea', base: 'https://protmed.uoradea.ro/nou/' },
 ];
 
 // ---------- rețea: o cerere pe secundă la fiecare site ----------
 const lastHit = new Map();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const get = async (url, binary) => {
-  const host = new URL(url).host;
+const get = (url, binary) => getRaw(url, binary, new URL(url).host, {});
+const getRaw = async (url, binary, host, extra, tries = 3) => {
   const wait = (lastHit.get(host) || 0) + 1000 - Date.now();
   lastHit.set(host, Date.now() + Math.max(0, wait));
   if (wait > 0) await sleep(wait);
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < tries; attempt++) {
     try {
       const c = new AbortController();
-      const t = setTimeout(() => c.abort(), 90000);
-      const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: c.signal, redirect: 'follow' });
-      if (!r.ok) { clearTimeout(t); if (r.status >= 500 && attempt < 2) { await sleep(5000); continue; } throw new Error('HTTP ' + r.status); }
+      const t = setTimeout(() => c.abort(), 45000);
+      const r = await fetch(url, { headers: { 'User-Agent': UA, ...extra }, signal: c.signal, redirect: 'follow' });
+      if (!r.ok) { clearTimeout(t); if (r.status >= 500 && attempt < tries - 1) { await sleep(5000); continue; } throw new Error('HTTP ' + r.status); }
       const out = binary ? new Uint8Array(await r.arrayBuffer()) : await r.text();
       clearTimeout(t);
       return out;
     } catch (e) {
-      if (attempt === 2) throw e;
+      if (attempt === tries - 1 || /HTTP 4/.test(e.message)) throw e;
       await sleep(5000);
     }
   }
@@ -78,7 +81,7 @@ const listUsamv = async (src) => {
   const out = [];
   const issues = new Set([src.base + '/index.php/scientific-papers/current-issue']);
   const $ = await page(src.base + '/index.php/scientific-papers/past-issues');
-  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/component\/content\/article/.test(h)) issues.add(abs(h, src.base + '/')); });
+  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/component\/content\/article|view=article&(?:amp;)?id=\d+/.test(h)) issues.add(abs(h, src.base + '/')); });
   for (const iu of issues) {
     let $i;
     try { $i = await page(iu); } catch (e) { continue; }
@@ -87,7 +90,7 @@ const listUsamv = async (src) => {
     body.find('h4, h5, a').each((_, el) => {
       const tag = el.tagName.toLowerCase();
       if (tag === 'h4') { const t = clean($i(el).text()); if (t && !/full volume|print cover|print summary/i.test(t)) { title = t; authors = ''; } }
-      else if (tag === 'h5') { const t = clean($i(el).text()); if (/written by/i.test(t)) authors = t.replace(/^written by\s*/i, ''); }
+      else if (tag === 'h5') { const t = clean($i(el).text()); if (/written by/i.test(t)) authors = t.replace(/^written by\s*/i, '').replace(/\s*Pages?\s+\d.*$/i, ''); }
       else if (tag === 'a') {
         const h = $i(el).attr('href') || '';
         if (/\/art[^/]*\.pdf$/i.test(h) && title) {
@@ -176,7 +179,74 @@ const listOjs = async (src) => {
   return out;
 };
 
-const LISTERS = { usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs };
+const listIasiAgro = async (src) => {
+  const out = [];
+  const $ = await page(src.base + 'index.php?lang=ro&pagina=pagini/arhiva.html');
+  const issues = new Set([src.base + 'index.php?lang=ro&pagina=pagini/curent.html']);
+  $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/pagini\/revista_\d{4}_\d+\.html/.test(h)) issues.add(abs(h, src.base)); });
+  for (const iu of issues) {
+    let $i;
+    try { $i = await page(iu); } catch (e) { continue; }
+    $i('a.stil_link_paper, a').each((_, a) => {
+      const h = $i(a).attr('href') || '';
+      if (!/\/paper\/[^/]+\.pdf$/i.test(h)) return;
+      const box = $i(a).parent();
+      const t = clean(box.find('.stil_titlu_articol').first().text());
+      const raw = clean(box.text());
+      const au = raw.includes(' - ') ? raw.slice(0, raw.indexOf(' - ')) : '';
+      out.push({ t: t || raw.replace(/\[.*$/, ''), a: au, y: yearOf(h) || yearOf(iu), u: abs(h, src.base) });
+    });
+  }
+  return out;
+};
+
+const listRjas = async (src) => {
+  const out = [];
+  let miss = 0;
+  for (let id = 1; id <= 800 && miss < 15; id++) {
+    let $;
+    try { $ = await page(src.base + 'issue_detail/' + id); } catch (e) { miss++; continue; }
+    const arts = $('article.issue-paper');
+    if (!arts.length) { miss++; continue; }
+    miss = 0;
+    const y = yearOf(clean($('h1').first().text()));
+    arts.each((_, el) => {
+      const t = clean($(el).find('.paper_title').first().text());
+      const a = clean($(el).find('.paper_authors').first().text());
+      const h = $(el).find('a[href*="download/paper_version"]').first().attr('href');
+      if (t && h && !/^cover$/i.test(t)) out.push({ t, a, y, u: abs(h, src.base) });
+    });
+  }
+  return out;
+};
+
+const listOradea = async (src) => {
+  const out = [];
+  const vols = new Set();
+  for (let start = 0; start <= 400; start += 10) {
+    let $;
+    try { $ = await page(src.base + 'index.php/more-categories/15-protectia-mediului-arhiva?start=' + start); } catch (e) { break; }
+    const before = vols.size;
+    $('a').each((_, a) => { const h = $(a).attr('href') || ''; if (/15-protectia-mediului-arhiva\/\d+-/.test(h)) vols.add(abs(h, src.base).split('?')[0]); });
+    if (vols.size === before) break;
+  }
+  for (const vu of vols) {
+    let $v;
+    try { $v = await page(vu); } catch (e) { continue; }
+    $v('a').each((_, a) => {
+      const h = $v(a).attr('href') || '';
+      if (!/\.pdf$/i.test(h) || /cover|contents|cuprins/i.test(h)) return;
+      const t = clean($v(a).text());
+      if (t.length < 15) return;
+      const row = clean($v(a).closest('td').text());
+      const au = row.endsWith(t) ? row.slice(0, row.length - t.length).trim() : '';
+      out.push({ t, a: au, y: yearOf(h) || yearOf(vu), u: abs(h, src.base) });
+    });
+  }
+  return out;
+};
+
+const LISTERS = { usamv: listUsamv, iasi: listIasi, icdp: listIcdp, ojs: listOjs, iasiAgro: listIasiAgro, rjas: listRjas, oradea: listOradea };
 
 // ---------- citirea PDF-urilor ----------
 const pdfText = async (data) => {

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['biblioteca/colecteaza.mjs', 'biblioteca/mod.txt', 'biblioteca/package.json', '.github/workflows/biblioteca.yml']
   schedule:
-    - cron: '17 1 * * *'
+    - cron: '17 */3 * * *'
 permissions:
   contents: write
 concurrency:
@@ -26,7 +26,7 @@ jobs:
       - name: Colectare
         working-directory: biblioteca
         env:
-          BUDGET_MIN: '320'
+          BUDGET_MIN: '80'
         run: node colecteaza.mjs
       - name: Salvare
         run: |
