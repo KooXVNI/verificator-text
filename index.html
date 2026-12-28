@@ -80,7 +80,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <label class="ck"><input id="useCR" type="checkbox" checked> Crossref (aproape toate articolele cu DOI; prin intermediar)</label>
 <label class="ck"><input id="useDOAJ" type="checkbox" checked> DOAJ (reviste open access din toată lumea, cu link spre textul integral; prin intermediar)</label>
 <label class="ck"><input id="useHAL" type="checkbox" checked> HAL (arhivă deschisă, multe PDF-uri; prin intermediar)</label>
-<label class="ck"><input id="useZEN" type="checkbox" checked> Zenodo (depozit deschis; max. 25 de căutări pe verificare; prin intermediar)</label>
+<label class="ck"><input id="useZEN" type="checkbox" checked> Zenodo (depozit deschis, răspunde lent; max. 12 căutări pe verificare; prin intermediar)</label>
 <label class="ck"><input id="useOAIRE" type="checkbox" checked> OpenAIRE (cercetare europeană; max. 20 de căutări pe verificare; prin intermediar)</label>
 <label class="ck"><input id="useARX" type="checkbox" checked> arXiv (preprinturi; max. 15 căutări pe verificare; prin intermediar)</label>
 <label class="ck"><input id="useUPW" type="checkbox" checked> Unpaywall (găsește copia gratuită a articolelor după DOI, pentru textul integral; cere e-mailul)</label>
@@ -784,8 +784,8 @@ const oaFetch = async (q, mail, key) => {
     if (key) u.searchParams.set('api_key', key);
     return u;
   };
-  let res = await fetch(mk(true));
-  if (res.status === 400) res = await fetch(mk(false));
+  let res = await tfetch(mk(true));
+  if (res.status === 400) res = await tfetch(mk(false));
   if (!res.ok) throw httpErr(`OpenAlex a răspuns ${res.status}` + (res.status === 429 ? ' (s-a terminat bugetul zilnic gratuit; se reface la 02:00, ora României)' : ''), res.status);
   const j = await res.json();
   return {
@@ -821,7 +821,7 @@ const coreFetch = async (q, proxy, raw) => {
   const u = new URL(proxy.replace(/\/+$/, '') + '/search');
   u.searchParams.set('q', raw ? q : q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
-  const res = await fetch(u);
+  const res = await tfetch(u);
   if (!res.ok) throw httpErr(`CORE a răspuns ${res.status}` + (res.status === 401 ? ' (cheia CORE din Cloudflare e greșită)' : res.status === 403 ? ' (intermediarul refuză: deschide aplicația de pe kooxvni.github.io)' : res.status === 429 ? ' (prea multe cereri)' : ''), res.status);
   const j = await res.json();
   return {
@@ -839,7 +839,7 @@ const epmcFetch = async (q, prox, raw) => {
   const u = new URL(prox + '/epmc/search');
   u.searchParams.set('q', raw ? q : q.split(' ').join(' OR '));
   u.searchParams.set('limit', '5');
-  const res = await fetch(u);
+  const res = await tfetch(u);
   if (!res.ok) throw httpErr(`Europe PMC a răspuns ${res.status}` + (res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''), res.status);
   const j = await res.json();
   return ((j.resultList || {}).result || []).map((w) => {
@@ -853,7 +853,7 @@ const s2Fetch = async (q, prox) => {
   const u = new URL(prox + '/s2/snippet');
   u.searchParams.set('q', q);
   u.searchParams.set('limit', '5');
-  const res = await fetch(u);
+  const res = await tfetch(u);
   if (!res.ok) throw httpErr(`Semantic Scholar a răspuns ${res.status}` + (res.status === 429 ? ' (prea multe cereri; cu o cheie gratuită S2_KEY în Cloudflare merge mai bine)' : res.status === 404 ? ' (pune codul nou al intermediarului pe Cloudflare)' : ''), res.status);
   const j = await res.json();
   return (j.data || []).map((d) => {
@@ -866,14 +866,14 @@ const s2Fetch = async (q, prox) => {
 const wikiFetch = async (q, lg, seen) => {
   const l = lg === 'ro' ? 'ro' : 'en';
   const api = (params) => { const u = new URL(`https://${l}.wikipedia.org/w/api.php`); for (const [k, v] of Object.entries({ ...params, format: 'json', origin: '*' })) u.searchParams.set(k, v); return u; };
-  const res = await fetch(api({ action: 'query', list: 'search', srsearch: q.split(' ').slice(0, 5).join(' '), srlimit: '2' }));
+  const res = await tfetch(api({ action: 'query', list: 'search', srsearch: q.split(' ').slice(0, 5).join(' '), srlimit: '2' }));
   if (!res.ok) throw httpErr(`Wikipedia a răspuns ${res.status}`, res.status);
   const j = await res.json();
   const out = [];
   for (const s of (j.query || {}).search || []) {
     if (seen.has(s.pageid)) continue;
     seen.add(s.pageid);
-    const r2 = await fetch(api({ action: 'query', prop: 'extracts', explaintext: '1', pageids: String(s.pageid) }));
+    const r2 = await tfetch(api({ action: 'query', prop: 'extracts', explaintext: '1', pageids: String(s.pageid) }));
     if (!r2.ok) continue;
     const pg = (((await r2.json()).query || {}).pages || {})[s.pageid];
     const ex = (pg && pg.extract) || '';
@@ -883,8 +883,14 @@ const wikiFetch = async (q, lg, seen) => {
 };
 // ---------- alte baze deschise (prin intermediar: /api?u=...) ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// cerere cu limită de timp: o bază care nu răspunde nu mai blochează verificarea
+const tfetch = (u, ms) => {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms || 25000);
+  return fetch(u, { signal: c.signal }).catch((e) => { if (e.name === 'AbortError') { const er = new Error('nu a răspuns la timp'); er.status = 'timeout'; throw er; } throw e; });
+};
 const viaApi = async (prox, url, name) => {
-  const res = await fetch(prox + '/api?u=' + encodeURIComponent(url));
+  const res = await tfetch(prox + '/api?u=' + encodeURIComponent(url));
   if (!res.ok) throw httpErr(`${name} a răspuns ${res.status}` + (res.status === 404 || res.status === 400 ? ' (pune codul nou al intermediarului pe Cloudflare)' : res.status === 429 ? ' (prea multe cereri)' : ''), res.status);
   return res;
 };
@@ -944,7 +950,7 @@ const openaireFetch = async (q, prox) => {
 };
 // textul dintr-o pagină HTML sau dintr-un PDF adus prin intermediar
 const fileText = async (prox, url) => {
-  const res = await fetch(prox + '/file?u=' + encodeURIComponent(url));
+  const res = await tfetch(prox + '/file?u=' + encodeURIComponent(url), 60000);
   if (!res.ok) return '';
   const type = res.headers.get('Content-Type') || '';
   if (/pdf/i.test(type)) return await pdfText(await res.arrayBuffer());
@@ -996,15 +1002,16 @@ const runSearch = async (text, status) => {
   if (hasProxy && $('#useS2').checked) provs.push({ name: 'Semantic Scholar', kw: (qo) => s2Fetch(qo.sentence.slice(0, 300), prox) });
   if ($('#useWiki').checked) provs.push({ name: 'Wikipedia', kw: (qo) => wikiFetch(qo.q, lg, wikiSeen) });
   // baze cu limite stricte de cereri: pauză între cereri (gap, ms) și număr maxim de căutări pe verificare (cap)
+  // bazele cu plafon mic (Zenodo, OpenAIRE, arXiv) merg în paralel cu restul (bg), ca să nu încetinească celelalte căutări
   const slow = (name, id, gap, cap, f) => {
     if (!hasProxy || !$(id).checked) return;
     let chain = Promise.resolve(), n = 0;
-    provs.push({ name, kw: (qo) => { if (++n > cap) return Promise.resolve([]); const run = chain.then(() => f(qo.q)); chain = run.catch(() => {}).then(() => sleep(gap)); return run; } });
+    provs.push({ name, bg: cap < 1000, kw: (qo) => { if (++n > cap) return Promise.resolve([]); const run = chain.then(() => f(qo.q)); chain = run.catch(() => {}).then(() => sleep(gap)); return run; } });
   };
   slow('Crossref', '#useCR', mail ? 350 : 1100, 1000, (q) => crossrefFetch(q, prox, mail));
   slow('DOAJ', '#useDOAJ', 550, 1000, (q) => doajFetch(q, prox));
   slow('HAL', '#useHAL', 300, 1000, (q) => halFetch(q, prox));
-  slow('Zenodo', '#useZEN', 2100, 25, (q) => zenodoFetch(q, prox));
+  slow('Zenodo', '#useZEN', 2100, 12, (q) => zenodoFetch(q, prox));
   slow('OpenAIRE', '#useOAIRE', 1000, 20, (q) => openaireFetch(q, prox));
   slow('arXiv', '#useARX', 3100, 15, (q) => arxivFetch(q, prox));
   if (['#useCR', '#useDOAJ', '#useHAL', '#useZEN', '#useOAIRE', '#useARX', '#useUPW'].some((id) => $(id).checked) && !hasProxy) notes.push('Crossref, DOAJ, HAL, Zenodo, OpenAIRE, arXiv și Unpaywall sărite: lipsește adresa intermediarului');
@@ -1018,15 +1025,21 @@ const runSearch = async (text, status) => {
   }
   const works = new Map();
   const t0 = Date.now();
+  const bgRuns = [];
+  const ask = async (p, t) => {
+    try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p)) mergeWork(works, w); p.n429 = 0; p.nTo = 0; }
+    catch (e) {
+      if (p.dead) return;
+      if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 5) { await sleep(1500); return; } // limită temporară: sărim căutarea, nu sursa
+      if (e.status === 'timeout') { p.slowN = (p.slowN || 0) + 1; if ((p.nTo = (p.nTo || 0) + 1) < 3) return; } // răspuns întârziat: sărim căutarea; după 3 la rând oprim sursa
+      p.dead = true;
+      notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.status === 'timeout' ? `${p.name} oprit: nu a răspuns la timp de 3 ori la rând` : e.message);
+    }
+  };
   const runTask = async (t) => {
-    await Promise.all(provs.filter((p) => !p.dead && p[t.kind]).map(async (p) => {
-      try { for (const w of await p[t.kind](t.kind === 'kw' ? t.qo : t.p)) mergeWork(works, w); p.n429 = 0; }
-      catch (e) {
-        if (e.status === 429 && p.name !== 'OpenAlex' && (p.n429 = (p.n429 || 0) + 1) < 5) { await new Promise((r) => setTimeout(r, 1500)); return; } // limită temporară: sărim căutarea, nu sursa
-        p.dead = true;
-        notes.push(e instanceof TypeError ? `${p.name} inaccesibil (conexiune blocată)` : e.message);
-      }
-    }));
+    const ps = provs.filter((p) => !p.dead && p[t.kind]);
+    for (const p of ps.filter((p) => p.bg)) bgRuns.push(ask(p, t));
+    await Promise.all(ps.filter((p) => !p.bg).map((p) => ask(p, t)));
     done++;
     const left = Math.round(((Date.now() - t0) / done) * (tasks.length - done) / 1000);
     status.textContent = `Căutarea ${done} din ${tasks.length} (${qs.length} fraze, ${tasks.length - qs.length} bucăți exacte de 8 cuvinte) · ${works.size} lucrări găsite` + (left > 5 ? ` · mai durează cca ${left > 90 ? Math.round(left / 60) + ' min' : left + ' s'}` : '');
@@ -1036,6 +1049,11 @@ const runSearch = async (text, status) => {
   await Promise.all([0, 1, 2].map(async () => {
     while (next < tasks.length && !provs.every((p) => p.dead)) await runTask(tasks[next++]);
   }));
+  if (bgRuns.length) {
+    status.textContent = `Aștept ultimele răspunsuri de la ${provs.filter((p) => p.bg && !p.dead).map((p) => p.name).join(', ')} · ${works.size} lucrări găsite`;
+    await Promise.all(bgRuns);
+  }
+  for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (nu a răspuns la timp)`);
   done = qs.length;
   // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
   const byName = new Map();
@@ -1072,13 +1090,13 @@ const runSearch = async (text, status) => {
       let t = '';
       if (coreOn && c.s.pdfId && !coreBlocked) {
         try {
-          const res = await fetch(prox + '/pdf?id=' + encodeURIComponent(c.s.pdfId));
+          const res = await tfetch(prox + '/pdf?id=' + encodeURIComponent(c.s.pdfId), 60000);
           if (res.ok) t = await pdfText(await res.arrayBuffer());
         } catch (e) { if (e instanceof TypeError) { coreBlocked = true; notes.push('PDF-urile CORE nu au putut fi aduse prin intermediar'); } }
       }
       if (t.length < 500 && hasProxy && c.s.pmcid) {
         try {
-          const res = await fetch(prox + '/epmc/fulltext?id=' + encodeURIComponent(c.s.pmcid));
+          const res = await tfetch(prox + '/epmc/fulltext?id=' + encodeURIComponent(c.s.pmcid));
           if (res.ok) t = teiText(await res.text());
         } catch (e) { /* trecem la următoarea sursă */ }
       }
@@ -1090,10 +1108,10 @@ const runSearch = async (text, status) => {
         try {
           const u = new URL(c.s.xml || `https://content.openalex.org/works/${encodeURIComponent(c.s.wid)}.grobid-xml`);
           u.searchParams.set('api_key', oaKey);
-          const res = await fetch(u);
+          const res = await tfetch(u);
           if (res.status === 429) { notes.push('bugetul zilnic OpenAlex s-a terminat la textele integrale'); oaBlocked = true; }
           else if (res.ok) { t = teiText(await res.text()); if (t.length > 500) cost += 0.01; }
-        } catch (e) { oaBlocked = true; notes.push('textele integrale OpenAlex nu se pot descărca din browser (conexiune blocată)'); }
+        } catch (e) { if (e.status !== 'timeout') { oaBlocked = true; notes.push('textele integrale OpenAlex nu se pot descărca din browser (conexiune blocată)'); } }
       }
       if (t.length > 500) { c.s.text = c.s.name + '. ' + t.slice(0, 400000); c.s.full = true; c.s.T = null; got++; }
     }
