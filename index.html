@@ -123,7 +123,7 @@ nav button{border:0;border-bottom:3px solid transparent;border-radius:0;backgrou
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cr)}
 nav .v{color:var(--cr);font-weight:600}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;margin-bottom:18px}
-.fig b{display:block;font-size:clamp(34px,5vw,46px);line-height:1;color:var(--cr);font-weight:600}.fig span{font-size:14px;color:var(--mut)}
+.fig small{display:block;font-size:13px;color:var(--mut);margin-top:4px;line-height:1.4}.fig b{display:block;font-size:clamp(34px,5vw,46px);line-height:1;color:var(--cr);font-weight:600}.fig span{font-size:14px;color:var(--mut)}
 .hl{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pane);border-radius:10px;padding:16px;max-height:70vh;overflow-y:auto;font-size:16px;line-height:1.7}
 .hl mark{background:color-mix(in srgb,var(--c) 22%,transparent);color:inherit;border-bottom:2px solid var(--c);border-radius:2px}
 .hl mark.a{--c:var(--cr)}
@@ -176,16 +176,16 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <section id="p-tipare" class="band" role="tabpanel" hidden><div class="wrap two">
 <div>
 <h2>Tipare de scris AI</h2>
-<p>Caută formulele, cuvintele și ritmul tipice textelor generate, din lista ta pentru română și engleză. Nu dă un „procent de AI”: detectoarele de acest fel greșesc des, iar pe română și mai des. Fiecare semnal are explicația lui; decizi tu dacă rescrii.</p>
+<p>Aplicația caută în text expresiile și obiceiurile de scris pe care programele AI le folosesc des (de exemplu „it is important to note”, „Moreover”, „joacă un rol crucial”). Nu spune „textul e scris de AI”: asemenea programe greșesc des, mai ales pe română. Îți arată doar unde să te uiți; tu decizi ce rescrii.</p>
 <div class="figs">
-<div class="fig"><b id="aPer">–</b><span>tipare semnalate la 1000 de cuvinte</span></div>
-<div class="fig"><b id="aCv">–</b><span>variația lungimii frazelor (CV)</span></div>
-<div class="fig"><b id="aNum">–</b><span>fraze cu cifre (date concrete)</span></div>
+<div class="fig"><b id="aPer">–</b><span>expresii tipice AI găsite</span><small id="aPerS"></small></div>
+<div class="fig"><b id="aCv">–</b><span>cât de diferite sunt frazele ca lungime</span><small id="aCvS"></small></div>
+<div class="fig"><b id="aNum">–</b><span>din fraze conțin cifre</span><small id="aNumS"></small></div>
 </div>
 <p class="mut" id="aLang"></p>
-<h3>Lungimea frazelor, în ordine</h3>
+<h3>Lungimea fiecărei fraze</h3>
 <div id="lens" class="lens" aria-label="Lungimea fiecărei fraze"></div>
-<p class="mut">Coloane de înălțimi apropiate = ritm uniform (semnal slab de text generat). Textul scris de om alternează mai mult frazele scurte cu cele lungi.</p>
+<p class="mut">Fiecare bară e o frază, în ordinea din text; cu cât bara e mai înaltă, cu atât fraza e mai lungă. Un om scrie inegal: fraze scurte amestecate cu fraze lungi, deci bare de înălțimi diferite. Dacă toate barele au cam aceeași înălțime, ritmul e uniform, cum scrie de obicei un program AI.</p>
 </div>
 <div>
 <div id="aiList"></div>
@@ -440,22 +440,22 @@ const Eng = (() => {
   };
 
   const P = [
-    { id: 'enw', l: 'en', lab: 'Cuvinte supra-folosite de LLM', why: 'Frecvența lor a crescut brusc în articolele științifice după apariția ChatGPT (Kobak et al.).',
+    { id: 'enw', l: 'en', lab: 'Cuvinte folosite excesiv de programele AI', why: 'Frecvența lor a crescut brusc în articolele științifice după apariția ChatGPT (Kobak et al.).',
       re: /\b(?:delv(?:e|es|ed|ing)|showcas(?:e|es|ed|ing)|underscor(?:e|es|ed|ing)|crucial(?:ly)?|pivotal|intricate|notably|comprehensive|meticulous(?:ly)?|realm|landscape|tapestry|testament)\b/g },
     { id: 'enp', l: 'en', lab: 'Formule tipice AI', why: 'Formule din lista Wikipedia „Signs of AI writing”.',
       re: /\b(?:plays? an? (?:vital|significant|crucial|key|pivotal|important|essential) role|stands? as a testament|a testament to|rich heritage|enduring legacy|it is (?:important|worth|crucial|essential) to (?:note|mention|highlight)|worth noting|in conclusion)\b/g },
-    { id: 'ennot', l: 'en', lab: '„not only … but also”', why: 'Construcție de contrast repetată des de LLM.', re: /\bnot only\b[^.!?]{1,150}?\bbut also\b/g },
+    { id: 'ennot', l: 'en', lab: '„not only … but also”', why: 'Construcție de contrast pe care programele AI o repetă des.', re: /\bnot only\b[^.!?]{1,150}?\bbut also\b/g },
     { id: 'entr', l: 'en', lab: 'Tranziții la început de frază', why: 'Moreover / Furthermore / Additionally în serie dau ritm mecanic.', re: /(?:^|[.!?]\s+|\n\s*)(moreover|furthermore|additionally)\b/g, grp: 1 },
-    { id: 'enpot', l: 'en', lab: '„potential” (abuz)', why: 'Semnalat doar când apare des (peste 3 la 1000 de cuvinte).', re: /\bpotential(?:ly)?\b/g, dens: 3 },
+    { id: 'enpot', l: 'en', lab: '„potential” (abuz)', why: 'Cuvânt normal, dar programele AI îl pun peste tot; contează doar când apare des.', re: /\bpotential(?:ly)?\b/g, dens: 3 },
     { id: 'rop', l: 'ro', lab: 'Formule tipice AI', why: 'Echivalentele în română ale formulelor clișeu (din lista ta).',
       re: /\b(?:joaca un rol (?:crucial|esential|important|vital|cheie|semnificativ|fundamental)|este (?:important|esential) de (?:mentionat|subliniat|remarcat|notat)|in contextul actual|reprezinta o marturie|abordare (?:holistica|cuprinzatoare)|aprofundam|exploram|mai mult decat atat|in concluzie)\b/g },
     { id: 'ropeis', l: 'ro', lab: '„peisajul …” la figurat', why: 'Calc după „landscape” (peisajul agricol, științific …).', re: /\bpeisajul (?:agricol|stiintific|cercetarii|actual|economic|digital|educational|tehnologic)\b/g },
-    { id: 'ronu', l: 'ro', lab: '„nu doar/numai … ci și”', why: 'Construcție de contrast repetată des de LLM.', re: /\bnu (?:doar|numai)\b[^.!?]{1,150}?\bci si\b/g },
+    { id: 'ronu', l: 'ro', lab: '„nu doar/numai … ci și”', why: 'Construcție de contrast pe care programele AI o repetă des.', re: /\bnu (?:doar|numai)\b[^.!?]{1,150}?\bci si\b/g },
     { id: 'rotr', l: 'ro', lab: 'Tranziții la început de frază', why: '„De asemenea”, „Mai mult”, „În plus” în serie dau ritm mecanic.', re: /(?:^|[.!?]\s+|\n\s*)(de asemenea|mai mult|in plus|totodata)\b/g, grp: 1 },
     { id: 'roq', l: 'ro', lab: 'Ghilimele drepte "…"', why: 'În română se folosesc „…”; ghilimelele drepte vin des din text generat sau tradus.', re: /"[^"\n]{1,300}"/g, raw: true },
-    { id: 'dash', l: '*', lab: 'Linii de pauză (—)', why: 'Folosite des de LLM; semnalat peste 3 la 1000 de cuvinte.', re: /—/g, raw: true, dens: 3 },
+    { id: 'dash', l: '*', lab: 'Linii de pauză (—)', why: 'Programele AI le folosesc des; contează doar când apar des.', re: /—/g, raw: true, dens: 3 },
     { id: 'emo', l: '*', lab: 'Emoji', why: 'Nu au ce căuta într-un text formal.', re: /\p{Extended_Pictographic}/gu, raw: true },
-    { id: 'three', l: '*', lab: 'Enumerări de câte trei', why: 'Tiparul „A, B și C” repetat des; semnalat peste 4 la 1000 de cuvinte. Indicator grosier.', re: /\b[\p{L}-]+, [\p{L}-]+,? (?:si|and) [\p{L}-]+\b/gu, dens: 4 },
+    { id: 'three', l: '*', lab: 'Enumerări de câte trei', why: 'Tiparul „A, B și C” repetat des. Semnal slab: apare firesc și în textele scrise de oameni.', re: /\b[\p{L}-]+, [\p{L}-]+,? (?:si|and) [\p{L}-]+\b/gu, dens: 4 },
   ];
 
   const titleCase = (text, lg) => {
@@ -499,7 +499,7 @@ const Eng = (() => {
         if (m[0].length === 0) re.lastIndex++;
       }
       const d = (hits.length / words) * 1000;
-      out.push({ ...p, hits, dens: d, flag: hits.length > 0 && (!p.dens || d > p.dens) });
+      out.push({ ...p, lim: p.dens || 0, hits, dens: d, flag: hits.length > 0 && (!p.dens || d > p.dens) });
     }
     const tc = titleCase(text, lg);
     out.push({ id: 'tc', lab: 'Titluri cu Majusculă La Fiecare Cuvânt', why: 'Stil englezesc; în română doar primul cuvânt și numele proprii au majusculă.', hits: tc, dens: (tc.length / words) * 1000, flag: tc.length > 0 });
@@ -583,6 +583,8 @@ const LS = {
 const COL = ['#c1121f', '#0b6fc2', '#b26a00', '#0f8a7e', '#7c3aed', '#4d7c0f', '#be185d', '#64748b'];
 const fmtP = (x) => (x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0) + '%';
 const nf = (n) => n.toLocaleString('ro-RO');
+// „20 de cuvinte”, dar „7 cuvinte”: în română, de la 20 în sus (și la sute, mii) se pune „de”
+const de = (n, w) => { const r = Math.round(n) % 100; return nf(n) + ((r >= 20 || (r === 0 && n > 0)) ? ' de ' : ' ') + w; };
 const cut = (s, n) => (s.length > n ? s.slice(0, n) + ' …' : s);
 
 
@@ -753,22 +755,32 @@ const makeReport = (title, r, srcs, o, text) => {
 const runAI = () => {
   const text = txt.value;
   const a = Eng.ai(text);
-  $('#aPer').textContent = a.words ? a.per1000.toFixed(1) : '–';
-  $('#aCv').textContent = a.lens.length > 2 ? a.cv.toFixed(2) : '–';
-  $('#aNum').textContent = a.lens.length ? fmtP(a.numShare) : '–';
-  $('#aLang').textContent = `Limba detectată: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${nf(a.words)} cuvinte · ${a.lens.length} fraze de text, fără tabele și titluri · lungime medie ${a.mean.toFixed(1)} cuvinte.`;
+  // la câte cuvinte apare ceva o dată, rotunjit ca să se citească ușor
+  const every = (n) => { const x = a.words / n; return x >= 100 ? Math.round(x / 10) * 10 : Math.round(x); };
+  const everyW = (n) => de(every(n), 'cuvinte');
+  $('#aPer').textContent = a.words ? nf(a.nh) : '–';
+  $('#aPerS').textContent = !a.words ? '' : a.nh ? `adică o expresie la fiecare cca ${everyW(a.nh)} (${a.per1000.toFixed(1).replace('.', ',')} la 1000). Cu cât sunt mai puține, cu atât mai bine.` : 'Nicio expresie din listă. Bine.';
+  const nL = a.lens.length;
+  $('#aCv').textContent = nL > 2 ? a.cv.toFixed(2).replace('.', ',') : '–';
+  $('#aCvS').textContent = nL > 2 ? `Frazele tale au între ${Math.min(...a.lens)} și ${de(Math.max(...a.lens), 'cuvinte')}. Cifra e 0 dacă toate frazele au aceeași lungime și crește cu cât diferă mai mult. Mai mare = mai apropiat de scrisul unui om.` : '';
+  const nNum = Math.round(a.numShare * nL);
+  $('#aNum').textContent = nL ? fmtP(a.numShare) : '–';
+  $('#aNumS').textContent = nL ? `${nNum} din ${de(nL, 'fraze')} au valori, ani, procente sau măsurători. Textele AI sunt de obicei generale, fără date concrete. Mai mult = mai bine.` : '';
+  $('#aLang').textContent = `Limba textului: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${de(a.words, 'cuvinte')} · ${de(nL, 'fraze')} numărate (fără tabele și titluri) · o frază are în medie ${de(Math.round(a.mean), 'cuvinte')}.`;
   const mx = Math.max(...a.lens, 1);
   $('#lens').innerHTML = a.lens.map((l) => `<i style="height:${(l / mx) * 100}%" title="${l} cuvinte"></i>`).join('');
   const items = a.items.filter((i) => i.hits.length).sort((x, y) => y.flag - x.flag || y.hits.length - x.hits.length);
   const none = a.items.filter((i) => !i.hits.length).map((i) => i.lab);
   $('#aiList').innerHTML = (items.length ? items.map((i) => {
     const ex = [...new Set(i.hits.map((h) => text.slice(h.s, h.e)))].slice(0, 6);
-    return `<div class="it${i.flag ? '' : ' off'}"><h3><span>${esc(i.lab)}</span><span class="n">${i.hits.length}× · ${i.dens.toFixed(1)}/1000${i.flag ? '' : ' · sub prag'}</span></h3><p class="ex">${ex.map((x) => '„' + esc(cut(x, 80)) + '”').join(', ')}</p><p class="mut">${esc(i.why)}</p></div>`;
-  }).join('') : '<p class="empty">Niciun tipar din listă.</p>') + (none.length ? `<p class="mut" style="margin-top:12px">Negăsite: ${esc(none.join('; '))}.</p>` : '');
+    const n = i.hits.length, cnt = n === 1 ? 'o dată' : `de ${n} ori`;
+    const when = i.flag ? `apare ${cnt}` + (n > 1 ? ` (cam o dată la ${everyW(n)})` : '') : `apare ${cnt}, prea rar ca să conteze: se numără doar dacă apare mai des de o dată la ${de(Math.round(1000 / i.lim), 'cuvinte')}`;
+    return `<div class="it${i.flag ? '' : ' off'}"><h3><span>${esc(i.lab)}</span><span class="n">${when}</span></h3><p class="ex">${ex.map((x) => '„' + esc(cut(x, 80)) + '”').join(', ')}</p><p class="mut">${esc(i.why)}</p></div>`;
+  }).join('') : '<p class="empty">Niciun tipar din listă.</p>') + (none.length ? `<p class="mut" style="margin-top:12px">Nu au apărut: ${esc(none.join('; '))}.</p>` : '');
   const ranges = [];
   for (const i of a.items) if (i.flag) for (const h of i.hits) ranges.push({ s: h.s, e: h.e, open: `<mark class="a" title="${esc(i.lab)}">`, close: '</mark>' });
   $('#aiHl').innerHTML = paint(text, ranges);
-  $('#tvAi').textContent = a.words ? a.per1000.toFixed(1) : '';
+  $('#tvAi').textContent = a.words ? nf(a.nh) : '';
   return a;
 };
 
@@ -1207,7 +1219,7 @@ $('#copyAll').addEventListener('click', async () => {
   if (!R) { $('#copyMsg').textContent = 'Rulează întâi verificarea.'; return; }
   const a = Eng.ai(R.text);
   const lines = makeReport('Raport de verificare: plagiat și similitudine', R.r, R.srcs, R.o, R.text)
-    .concat(['', `Tipare AI: ${a.per1000.toFixed(1)} la 1000 de cuvinte; variația lungimii frazelor (CV) ${a.cv.toFixed(2)}; fraze cu cifre ${fmtP(a.numShare)}`, ...a.items.filter((i) => i.flag).map((i) => `- ${i.lab}: ${i.hits.length}×`)]);
+    .concat(['', `Tipare AI: ${a.nh} expresii tipice AI găsite (${a.per1000.toFixed(1)} la 1000 de cuvinte); frazele au între ${a.lens.length ? Math.min(...a.lens) : 0} și ${a.lens.length ? Math.max(...a.lens) : 0} de cuvinte (variație ${a.cv.toFixed(2)}); ${fmtP(a.numShare)} din fraze conțin cifre`, ...a.items.filter((i) => i.flag).map((i) => `- ${i.lab}: de ${i.hits.length} ori`)]);
   try { await navigator.clipboard.writeText(lines.join('\n')); $('#copyMsg').textContent = 'Copiat.'; } catch (e) { $('#copyMsg').textContent = 'Browserul n-a permis copierea.'; }
 });
 
