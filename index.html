@@ -76,6 +76,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <label class="ck"><input id="useCore" type="checkbox" checked> CORE (arhive open access; caută bucăți exacte în textele integrale; max. 30 de căutări, CORE permite doar 10 pe minut; prin intermediar)</label>
 <label class="ck"><input id="useEPMC" type="checkbox" checked> Europe PMC (științele vieții, inclusiv Agricola; text integral gratuit; prin intermediar)</label>
 <label class="ck"><input id="useS2" type="checkbox" checked> Semantic Scholar (fragmente din corpul articolelor; prin intermediar)</label>
+<label class="ck"><input id="useLib" type="checkbox" checked> Biblioteca de reviste românești (USAMV București, Cluj, Iași, Craiova, ICDP Pitești; colectată de pe site-urile revistelor, compară textul integral; prin intermediar)</label>
 <label class="ck"><input id="useWiki" type="checkbox" checked> Wikipedia (în limba textului)</label>
 <label class="ck"><input id="useCR" type="checkbox" checked> Crossref (aproape toate articolele cu DOI; prin intermediar)</label>
 <label class="ck"><input id="useDOAJ" type="checkbox" checked> DOAJ (reviste open access din toată lumea, cu link spre textul integral; prin intermediar)</label>
@@ -95,6 +96,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <div class="opts">
 <label>Fraze căutate <select id="k"><option value="0" selected>toate (verificare completă)</option><option>40</option><option>20</option><option>10</option></select></label>
 <label>Bucăți exacte de căutat <select id="chunks"><option value="all" selected>toate bucățile de 8 cuvinte (ca la detectoare)</option><option value="one">una pe frază (mai rapid)</option></select></label>
+<label>Lucrări din biblioteca românească comparate <select id="libN"><option>20</option><option selected>40</option><option>60</option></select></label>
 <label>Texte integrale descărcate <select id="ft"><option value="0">0</option><option>10</option><option selected>20</option><option>40</option></select></label>
 <label>Plagiat de la <input id="n" type="number" min="3" max="15" value="5" style="width:5em"> cuvinte consecutive identice</label>
 <label>Similitudine (reformulare apropiată), prag <select id="thr"><option value="0.45">sensibil (45%)</option><option value="0.55" selected>normal (55%)</option><option value="0.65">strict (65%)</option></select></label>
@@ -531,6 +533,12 @@ const Eng = (() => {
   // Fraze reprezentative pentru căutare în literatură
   // Fraze de căutat: cuvinte-cheie (pentru surse apropiate) + o bucată exactă de 8 cuvinte (pentru copiere textuală)
   const isContent = (w) => w.length >= 4 && !STOP.has(w) && !/^[\d.,]+$/.test(w);
+  // termenii caracteristici ai unui text (rădăcini de cuvinte de conținut, cu numărul de apariții): pentru biblioteca de reviste
+  const terms = (text) => {
+    const m = new Map();
+    for (const t of tokenize(text)) if (isContent(t.w)) { const s = stem(t.w); m.set(s, (m.get(s) || 0) + 1); }
+    return m;
+  };
   const queries = (text, k) => {
     const T = tokenize(text);
     const mask = maskFor(text, T, { quotes: true, bib: true });
@@ -569,7 +577,7 @@ const Eng = (() => {
     return pick.map((x) => ({ q: x.q, phrase: x.phrase, phrases: x.phrases, sentence: text.slice(x.s.s, x.s.e) }));
   };
 
-  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart };
+  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart, terms };
 })();
 
 </script>
@@ -691,12 +699,12 @@ $('#srcAdd').addEventListener('click', () => {
 });
 
 // ---------- setări memorate ----------
-for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k2'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft2'], ['#chunks', 'chunks']]) {
+for (const [id, k] of [['#n', 'n'], ['#thr', 'thr'], ['#k', 'k2'], ['#mail', 'mail'], ['#key', 'key'], ['#coreProxy', 'coreproxy'], ['#ft', 'ft2'], ['#chunks', 'chunks'], ['#libN', 'libn']]) {
   const el = $(id);
   el.value = LS.get(k, el.value);
   el.addEventListener('change', () => { LS.set(k, el.value); if (k === 'n' || k === 'thr') stale(); });
 }
-for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore3'], ['#useEPMC', 'useepmc'], ['#useS2', 'uses2'], ['#useWiki', 'usewiki'], ['#useCR', 'usecr'], ['#useDOAJ', 'usedoaj'], ['#useHAL', 'usehal'], ['#useZEN', 'usezen'], ['#useOAIRE', 'useoaire'], ['#useARX', 'usearx'], ['#useUPW', 'useupw']]) {
+for (const [id, k] of [['#q', 'q'], ['#b', 'b'], ['#useOA', 'useoa'], ['#useCore', 'usecore3'], ['#useEPMC', 'useepmc'], ['#useS2', 'uses2'], ['#useWiki', 'usewiki'], ['#useCR', 'usecr'], ['#useDOAJ', 'usedoaj'], ['#useHAL', 'usehal'], ['#useZEN', 'usezen'], ['#useOAIRE', 'useoaire'], ['#useARX', 'usearx'], ['#useUPW', 'useupw'], ['#useLib', 'uselib']]) {
   const el = $(id);
   el.checked = LS.get(k, el.checked ? '1' : '0') === '1';
   el.addEventListener('change', () => { LS.set(k, el.checked ? '1' : '0'); stale(); });
@@ -1004,6 +1012,33 @@ const mergeWork = (works, w) => {
   if (!old.url && w.url) old.url = w.url;
   if (!old.origin.includes(w.origin)) old.origin += ' + ' + w.origin;
 };
+// ---------- Biblioteca de reviste românești (colectată de pe site-urile revistelor; doar titlu, link și cuvinte caracteristice) ----------
+let LIB = null;
+const loadLib = async () => {
+  if (LIB) return LIB;
+  const r = await tfetch('biblioteca-index/index.json?v=' + Math.floor(Date.now() / 3600000), 30000);
+  if (!r.ok) throw httpErr('biblioteca nu e gata încă', r.status);
+  const j = await r.json();
+  const post = new Map();
+  j.terms.forEach((t, k) => { let x = 0; post.set(t, j.post[k].split('.').map((d) => (x += parseInt(d, 36)))); });
+  LIB = { ...j, postMap: post, N: j.docs.length };
+  return LIB;
+};
+// alege lucrările din bibliotecă cele mai apropiate de text: după cuvintele rare comune, pe tot textul și pe fiecare frază
+const libPick = (lib, text, qs, n) => {
+  const idf = (t) => Math.log(lib.N / (lib.postMap.get(t) || []).length);
+  const tU = Eng.terms(text);
+  const glob = new Map(), best = new Map();
+  for (const [t, c] of tU) { const ps = lib.postMap.get(t); if (!ps) continue; const w = idf(t) * (1 + Math.log(c)); for (const d of ps) glob.set(d, (glob.get(d) || 0) + w); }
+  for (const qo of qs) {
+    const sc = new Map();
+    for (const t of Eng.terms(qo.sentence).keys()) { const ps = lib.postMap.get(t); if (!ps) continue; const w = idf(t); for (const d of ps) sc.set(d, (sc.get(d) || 0) + w); }
+    for (const [d, v] of sc) if (v > (best.get(d) || 0)) best.set(d, v);
+  }
+  const gMax = Math.max(1, ...glob.values()), sMax = Math.max(1, ...best.values());
+  const all = new Set([...glob.keys(), ...best.keys()]);
+  return [...all].map((d) => ({ d, sc: (glob.get(d) || 0) / gMax + (best.get(d) || 0) / sMax })).sort((a, b) => b.sc - a.sc).slice(0, n).map((x) => x.d);
+};
 const runSearch = async (text, status) => {
 
   const qs = Eng.queries(text, +$('#k').value);
@@ -1016,7 +1051,7 @@ const runSearch = async (text, status) => {
   const viaProxy = [['CORE', useCore], ['Europe PMC', $('#useEPMC').checked], ['Semantic Scholar', $('#useS2').checked]].filter((x) => x[1]).map((x) => x[0]);
   if (!hasProxy && viaProxy.length) notes.push(viaProxy.join(', ') + ' sărite: lipsește adresa intermediarului');
   const lg = Eng.ai(text).lg, wikiSeen = new Set();
-  let cost = 0, done = 0;
+  let cost = 0, done = 0, libInfo = '';
   const provs = [];
   const CORE_MAX = 30;
   let coreStride = 1;
@@ -1053,7 +1088,7 @@ const runSearch = async (text, status) => {
   slow('OpenAIRE', '#useOAIRE', 1000, 20, (q) => openaireFetch(q, prox));
   slow('arXiv', '#useARX', 3100, 15, (q) => arxivFetch(q, prox));
   if (['#useCR', '#useDOAJ', '#useHAL', '#useZEN', '#useOAIRE', '#useARX', '#useUPW'].some((id) => $(id).checked) && !hasProxy) notes.push('Crossref, DOAJ, HAL, Zenodo, OpenAIRE, arXiv și Unpaywall sărite: lipsește adresa intermediarului');
-  if (!provs.length && !st.sources.length) { status.textContent = 'Alege cel puțin o bază de date la Setări (CORE, Europe PMC și Semantic Scholar cer adresa intermediarului) sau adaugă surse proprii.'; return; }
+  if (!provs.length && !st.sources.length && !($('#useLib').checked && hasProxy)) { status.textContent = 'Alege cel puțin o bază de date la Setări (CORE, Europe PMC și Semantic Scholar cer adresa intermediarului) sau adaugă surse proprii.'; return; }
   if (!qs.length && !st.sources.length) { status.textContent = 'Textul e prea scurt: nu am găsit fraze de cel puțin 8 cuvinte.'; return; }
   const allChunks = $('#chunks').value !== 'one';
   const tasks = [];
@@ -1103,6 +1138,22 @@ const runSearch = async (text, status) => {
   }
   for (const p of provs) if (p.slowN && !p.dead) notes.push(`${p.name}: ${p.slowN} căutări sărite (sursa a fost lentă, supraîncărcată sau a cerut o pauză)`);
   done = qs.length;
+  if ($('#useLib').checked) {
+    if (!hasProxy) notes.push('biblioteca de reviste românești sărită: lipsește adresa intermediarului');
+    else {
+      try {
+        status.textContent = 'Caut în biblioteca de reviste românești…';
+        const lib = await loadLib();
+        const ids = libPick(lib, text, qs, +$('#libN').value);
+        for (const d of ids) {
+          const [t, a, y, jc, u] = lib.docs[d];
+          const jn = (lib.journals[jc] || jc).replace(/\s*\(.*$/, '');
+          mergeWork(works, item({ key: 'lib:' + u, origin: 'Biblioteca: ' + jn, title: t, year: String(y || 's.a.'), abs: a ? 'Autori: ' + a : '', ftUrl: u, url: u, lib: true }));
+        }
+        libInfo = `biblioteca de reviste românești: ${nf(lib.N)} lucrări, ${ids.length} alese pentru comparare`;
+      } catch (e) { notes.push('biblioteca de reviste românești: ' + (e.status === 404 ? 'nu e gata încă' : e.message)); }
+    }
+  }
   // aceeași lucrare poate apărea de mai multe ori (CORE are copii din mai multe arhive): unește după titlu + an
   const byName = new Map();
   for (const w of works.values()) {
@@ -1115,6 +1166,7 @@ const runSearch = async (text, status) => {
     else if (!old.full && wSnipOnly) { if (!old.text.includes(w.snip.slice(0, 80))) { old.text += '\n\n' + w.text; old.hasSnip = true; } }
     else if (!old.full && !w.full && w.text.length > old.text.length && !(old.snip || old.hasSnip)) old.text = w.text;
     for (const f of ['pdfId', 'pmcid', 'wid', 'xml', 'hasXml', 'url', 'ftUrl']) if (!old[f] && w[f]) old[f] = w[f];
+    if (w.lib) { old.lib = true; old.ftUrl = w.ftUrl; }
     if (!old.origin.includes(w.origin)) old.origin += ' + ' + w.origin;
   }
   const srcs = [...byName.values()];
@@ -1126,11 +1178,13 @@ const runSearch = async (text, status) => {
   if (nFT && useOA && !oaKey && !hasProxy) notes.push('texte integrale sărite: lipsește cheia OpenAlex');
   const upw = hasProxy && $('#useUPW').checked && !!mail;
   if (hasProxy && $('#useUPW').checked && !mail) notes.push('Unpaywall sărit: pune adresa de e-mail în Setări');
-  if (nFT && (oaFT || hasProxy)) {
+  if ((nFT || srcs.some((s) => s.lib)) && (oaFT || hasProxy)) {
     const r0 = Eng.similarity(text, srcs, o);
     const cands = srcs.map((s, i) => ({ s, sc: 10 * r0.per[i] + 20 * r0.near.filter((x) => x.si === i).length + s.hits }))
-      .filter((x) => !x.s.full && ((coreOn && x.s.pdfId) || (hasProxy && (x.s.pmcid || x.s.ftUrl || (upw && x.s.key.startsWith('doi:')))) || (oaFT && x.s.wid && x.s.hasXml !== false)))
+      .filter((x) => !x.s.lib && !x.s.full && ((coreOn && x.s.pdfId) || (hasProxy && (x.s.pmcid || x.s.ftUrl || (upw && x.s.key.startsWith('doi:')))) || (oaFT && x.s.wid && x.s.hasXml !== false)))
       .sort((a, b) => b.sc - a.sc).slice(0, nFT);
+    // lucrările alese din bibliotecă se descarcă toate (au fost deja alese după cuvinte)
+    cands.unshift(...srcs.filter((s) => s.lib && !s.full && hasProxy).map((s) => ({ s, sc: 0 })));
     let k = 0, coreBlocked = false, oaBlocked = false;
     const one = async (c) => {
       let t = '';
@@ -1172,7 +1226,7 @@ const runSearch = async (text, status) => {
   const r = Eng.similarity(text, srcs, o);
   st.res = { r, o, srcs, text };
   const nFull = srcs.filter((s) => s.full).length;
-  status.textContent = (provs.length ? `${done} fraze căutate · ` : '') + `${srcs.length} surse comparate (${nFull} cu text integral)` + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
+  status.textContent = (provs.length ? `${done} fraze căutate · ` : '') + `${srcs.length} surse comparate (${nFull} cu text integral)` + (libInfo ? ' · ' + libInfo : '') + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
   if (!srcs.length) {
     for (const id of ['#pSrc', '#sList']) $(id).innerHTML = '<p class="empty">Nicio sursă găsită de comparat.</p>';
     return;
