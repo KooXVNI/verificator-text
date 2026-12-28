@@ -134,7 +134,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 .empty{color:var(--mut);padding:10px 0}
 .it{padding:12px 0;border-bottom:1px solid var(--line)}.it h3{margin:0;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .it .n{color:var(--cr)}.it.off .n{color:var(--mut)}.it p{margin:4px 0 0}.ex{font-size:14px;color:var(--mut)}
-.lens{display:flex;align-items:flex-end;gap:1px;height:130px;border-bottom:1px solid var(--line);margin:6px 0 4px}
+.lens{position:relative;display:flex;align-items:flex-end;gap:1px;height:150px;border-bottom:1px solid var(--line);margin:6px 0 4px 34px}.lens u{position:absolute;left:0;right:0;border-top:1px dashed var(--line);text-decoration:none;pointer-events:none}.lens u b{position:absolute;right:100%;top:-8px;padding-right:6px;font-size:11px;font-weight:400;color:var(--mut);white-space:nowrap}.lens u.avg{border-top:2px dashed var(--cr)}.lens u.avg b{color:var(--cr)}.lens i.over{background:var(--cr)}
 .lens i{flex:1 1 0;background:var(--pr);border-radius:2px 2px 0 0;min-height:2px}
 .two{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 </style>
@@ -185,7 +185,8 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <p class="mut" id="aLang"></p>
 <h3>Lungimea fiecărei fraze</h3>
 <div id="lens" class="lens" aria-label="Lungimea fiecărei fraze"></div>
-<p class="mut">Fiecare bară e o frază, în ordinea din text; cu cât bara e mai înaltă, cu atât fraza e mai lungă. Un om scrie inegal: fraze scurte amestecate cu fraze lungi, deci bare de înălțimi diferite. Dacă toate barele au cam aceeași înălțime, ritmul e uniform, cum scrie de obicei un program AI.</p>
+<p class="mut" id="lensNote"></p>
+<p class="mut">Fiecare bară e o frază, în ordinea din text; numerele din stânga sunt cuvinte, linia roșie e lungimea medie. Un om scrie inegal: fraze scurte amestecate cu fraze lungi, deci bare care urcă și coboară mult față de linia roșie. Dacă aproape toate barele stau lipite de linia roșie, ritmul e uniform, cum scrie de obicei un program AI. Graficul e doar un semnal slab, nu o dovadă.</p>
 </div>
 <div>
 <div id="aiList"></div>
@@ -767,8 +768,16 @@ const runAI = () => {
   $('#aNum').textContent = nL ? fmtP(a.numShare) : '–';
   $('#aNumS').textContent = nL ? `${nNum} din ${de(nL, 'fraze')} au valori, ani, procente sau măsurători. Textele AI sunt de obicei generale, fără date concrete. Mai mult = mai bine.` : '';
   $('#aLang').textContent = `Limba textului: ${a.lg === 'ro' ? 'română' : 'engleză'} · ${de(a.words, 'cuvinte')} · ${de(nL, 'fraze')} numărate (fără tabele și titluri) · o frază are în medie ${de(Math.round(a.mean), 'cuvinte')}.`;
-  const mx = Math.max(...a.lens, 1);
-  $('#lens').innerHTML = a.lens.map((l) => `<i style="height:${(l / mx) * 100}%" title="${l} cuvinte"></i>`).join('');
+  // scara: până la 95% din fraze (nu după cea mai lungă), ca o singură frază foarte lungă să nu turtească restul graficului
+  const srt = [...a.lens].sort((x, y) => x - y);
+  const cap = Math.max(20, Math.ceil((srt[Math.floor(0.95 * (srt.length - 1))] || 20) / 10) * 10);
+  const step = cap <= 60 ? 10 : 20;
+  let grid = '';
+  for (let v = step; v <= cap; v += step) grid += `<u style="bottom:${(v / cap) * 100}%"><b>${v}</b></u>`;
+  if (a.lens.length) grid += `<u class="avg" style="bottom:${(Math.min(a.mean, cap) / cap) * 100}%"><b>medie</b></u>`;
+  $('#lens').innerHTML = grid + a.lens.map((l) => `<i class="${l > cap ? 'over' : ''}" style="height:${(Math.min(l, cap) / cap) * 100}%" title="${l} cuvinte"></i>`).join('');
+  const nOver = a.lens.filter((l) => l > cap).length;
+  $('#lensNote').textContent = nOver ? `Barele roșii: ${nOver === 1 ? 'o frază' : de(nOver, 'fraze')} mai lungi de ${cap} de cuvinte (cea mai lungă are ${de(Math.max(...a.lens), 'cuvinte')}); sunt tăiate la marginea de sus ca să nu turtească graficul. Ține mouse-ul pe o bară ca să vezi câte cuvinte are.` : 'Ține mouse-ul pe o bară ca să vezi câte cuvinte are fraza.';
   const items = a.items.filter((i) => i.hits.length).sort((x, y) => y.flag - x.flag || y.hits.length - x.hits.length);
   const none = a.items.filter((i) => !i.hits.length).map((i) => i.lab);
   $('#aiList').innerHTML = (items.length ? items.map((i) => {
