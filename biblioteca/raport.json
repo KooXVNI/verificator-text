@@ -1,6 +1,6 @@
 {
  "mode": "complet",
- "started": "2026-12-28T14:28:42.062Z",
+ "started": "2026-12-29T00:29:54.975Z",
  "sources": {
   "B": {
    "name": "Scientific Papers. Series B. Horticulture (USAMV București)",
@@ -950,43 +950,93 @@
   },
   "FS": {
    "name": "Annals. Food Science and Technology (Universitatea Valahia Târgoviște)",
-   "found": 0,
-   "years": {},
-   "sample": []
+   "found": 922,
+   "years": {
+    "2006": 12,
+    "2007": 12,
+    "2008": 8,
+    "2009": 146,
+    "2010": 59,
+    "2011": 13,
+    "2012": 44,
+    "2013": 37,
+    "2014": 36,
+    "2015": 39,
+    "2016": 39,
+    "2017": 85,
+    "2018": 97,
+    "2019": 104,
+    "2020": 102,
+    "2021": 45,
+    "2022": 37,
+    "2023": 1,
+    "2024": 6
+   },
+   "sample": [
+    {
+     "t": "MOISTURE SORPTION AND THERMODYNAMICS OF BARLEY FLAXSEED BASED SOUP MIX",
+     "a": "Madhusweta Das, Sumeet Kau",
+     "y": 2024,
+     "u": "https://afst.valahia.ro/wp-content/uploads/2024/04/I.1.pdf"
+    },
+    {
+     "t": "STUDIES OF DIFFERENT SOLVENTS ON TOTAL PHENOLIC, FLAVONOID CONTENT, AND ANTIOXIDANT ACTIVITIES OF PEEL EXTRACTS OF PINEAPPLE PEEL VAR.",
+     "a": "Jaldhup Deo S. K., Sakhale B.K.",
+     "y": 2024,
+     "u": "https://afst.valahia.ro/wp-content/uploads/2024/04/I.2.pdf"
+    },
+    {
+     "t": "EFFECT OF MICROWAVE AND CONVENTIONAL HEAT TREATMENT ON DIFFERENT QUALITY PARAMETERS OF SPONTANEOUSLY FERMENTED KOHLRABI PICKLE DURING STORAGE",
+     "a": "Danish Rizwan, Sajad Ahmad Mir, F.A. Masoodi",
+     "y": 2024,
+     "u": "https://afst.valahia.ro/wp-content/uploads/2024/04/I.3.pdf"
+    },
+    {
+     "t": "12. INFLUENCE OF NACL ON RHEOLOGICAL AND MICROSTRUCTURAL PROPERTIES OF HEAT INDUCED WHEY PROTEINS-CARBOXYMETHYLCELLULOSE GELS",
+     "a": "Ernesta Treciokiene",
+     "y": 2006,
+     "u": "https://afst.valahia.ro/wp-content/uploads/2022/09/12-Treciokiene-06.pdf"
+    },
+    {
+     "t": "13. MORPHOLOGICAL BEHAVIORS AND PRODUCTIVITY OF PEPPER PLANTS UNDER INFLUENCE OF LEAF FERTILIZER KRISTALON",
+     "a": "Nikolay Panayotov",
+     "y": 2006,
+     "u": "https://afst.valahia.ro/wp-content/uploads/2022/09/13-Panayotov-06.pdf"
+    }
+   ]
   }
  },
  "read": {
-  "done": 11030,
-  "failed": 498,
-  "left": 9582
+  "done": 1828,
+  "failed": 511,
+  "left": 8658
  },
  "index": {
-  "docs": 11030,
-  "terms": 98713,
-  "bytes": 5942924,
+  "docs": 12858,
+  "terms": 110692,
+  "bytes": 6893276,
   "perJournal": {
-   "B": 1658,
-   "A": 1602,
-   "D": 1565,
-   "E": 687,
-   "F": 422,
-   "C": 422,
+   "B": 1774,
+   "A": 1775,
+   "D": 1630,
+   "E": 705,
+   "F": 483,
+   "C": 565,
    "IH": 0,
    "PI": 195,
-   "CJH": 306,
-   "CJA": 147,
+   "CJH": 477,
+   "CJA": 338,
    "CVH": 359,
-   "HMP": 179,
+   "HMP": 189,
    "AHB": 28,
-   "RBL": 268,
+   "RBL": 269,
    "IA": 0,
-   "TR": 872,
-   "OR": 554,
-   "TH": 564,
+   "TR": 1011,
+   "OR": 672,
+   "TH": 675,
    "BG": 1124,
-   "PP": 78,
-   "FS": 0
+   "PP": 80,
+   "FS": 509
   }
- },
- "finished": "2026-12-28T19:28:55.293Z"
+ }
 }
