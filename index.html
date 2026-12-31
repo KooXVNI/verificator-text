@@ -67,6 +67,7 @@ details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 <section id="cfg" class="band" style="border-bottom:1px solid var(--line)"><div class="wrap">
 <div class="row"><button id="runAll" class="go" type="button">Verifică tot</button><button id="copyAll" type="button">Copiază raportul</button><span id="copyMsg" class="mut" role="status"></span></div>
 <p id="status" class="mut" role="status">Caută fiecare frază în bazele de date bifate la Setări, apoi arată rezultatele în trei file: plagiat, similitudine, tipare AI.</p>
+<p id="hidNote" class="err" role="status" style="margin:6px 0 0"></p>
 <details id="setDet"><summary>Setări și surse</summary>
 <div class="setg">
 <div>
@@ -137,6 +138,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 .it{padding:12px 0;border-bottom:1px solid var(--line)}.it h3{margin:0;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .it .n{color:var(--cr)}.it.off .n{color:var(--mut)}.it p{margin:4px 0 0}.ex{font-size:14px;color:var(--mut)}
 .lens{position:relative;display:flex;align-items:flex-end;gap:1px;height:150px;border-bottom:1px solid var(--line);margin:6px 0 4px 34px}.lens u{position:absolute;left:0;right:0;border-top:1px dashed var(--line);text-decoration:none;pointer-events:none}.lens u b{position:absolute;right:100%;top:-8px;padding-right:6px;font-size:11px;font-weight:400;color:var(--mut);white-space:nowrap}.lens u.avg{border-top:2px dashed var(--cr)}.lens u.avg b{color:var(--cr)}.lens i.over{background:var(--cr)}
+.hid{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px}.hid:empty{display:none}.hid p{margin:4px 0}.hid ul{margin:6px 0;padding-left:20px}.hid.l2{border:2px solid var(--cr)}
 .lens i{flex:1 1 0;background:var(--pr);border-radius:2px 2px 0 0;min-height:2px}
 .two{display:grid;gap:clamp(20px,3vw,40px)}@media(min-width:960px){.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 </style>
@@ -185,6 +187,8 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;bord
 <div class="fig"><b id="aNum">–</b><span>din fraze conțin cifre</span><small id="aNumS"></small></div>
 </div>
 <p class="mut" id="aLang"></p>
+<h3>Litere înlocuite și caractere invizibile</h3>
+<div id="hid" class="hid" role="status"></div>
 <h3>Lungimea fiecărei fraze</h3>
 <div id="lens" class="lens" aria-label="Lungimea fiecărei fraze"></div>
 <p class="mut" id="lensNote"></p>
@@ -433,6 +437,65 @@ const Eng = (() => {
     return { T, mask, total, owner, per, frags, near: nr, cov: total ? nCov / total : 0, long: total ? nLong / total : 0, nCov, nLong };
   };
 
+  // ---------- Litere înlocuite și caractere invizibile ----------
+  // Litere din alte alfabete care arată la fel ca literele latine
+  const LOOK = new Map(Object.entries({
+    а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', һ: 'h', ԁ: 'd', ԛ: 'q', ԝ: 'w', ѵ: 'v', ӏ: 'l', ӑ: 'ă',
+    А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X', І: 'I', Ј: 'J', Ѕ: 'S', Ԛ: 'Q', Ԝ: 'W', Һ: 'H', Ӑ: 'Ă',
+    т: 't', м: 'm', к: 'k', н: 'h', в: 'b',
+    ο: 'o', α: 'a', ν: 'v', ρ: 'p', υ: 'u', ι: 'i', κ: 'k', χ: 'x', γ: 'y', η: 'n', τ: 't', ϲ: 'c', ϳ: 'j',
+    Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X', օ: 'o',
+  }));
+  const LAT = /\p{Script=Latin}/u;
+  const GRL = /[αβγδεζηθικλμνξπρστυφχψω]/;
+  const INVIS = '\\u200b\\u200c\\u200d\\u2060\\u180e\\ufeff\\u2061-\\u2064';
+  const IN_WORD = new RegExp(`(?<=[\\p{L}\\p{M}])[${INVIS}]+(?=[\\p{L}\\p{M}])`, 'gu');
+
+  // Întoarce textul curățat (fără litere false și fără caractere invizibile în cuvinte) și ce a găsit.
+  const hidden = (raw) => {
+    let nInv = 0;
+    const inv = [];
+    // cratima de despărțire în silabe (soft hyphen) e normală în documente: se scoate, dar nu se numără
+    let t = raw.replace(/(?<=\p{L})\u00ad+(?=\p{L})/gu, '');
+    t = t.replace(IN_WORD, (m) => { nInv += m.length; return ''; });
+    if (nInv) {
+      const re = new RegExp(`[\\p{L}\\p{M}]+(?:[${INVIS}]+[\\p{L}\\p{M}]+)+`, 'gu');
+      for (const m of raw.replace(/\u00ad/g, '').matchAll(re)) inv.push(m[0].replace(new RegExp(`[${INVIS}]`, 'g'), ''));
+    }
+    const homo = [];
+    let nLet = 0;
+    let clean = t.replace(/[\p{L}\p{M}]+/gu, (w, at) => {
+      if (!/[\u0370-\u03ff\u0400-\u052f\u0585]/.test(w)) return w;
+      const cs = [...w];
+      const nl = cs.filter((c) => LAT.test(c)).length;
+      if (!nl) {
+        // cuvânt întreg din litere false („сор”): doar între cuvinte latine, altfel e text chirilic sau grecesc adevărat
+        if (cs.length < 3 || !cs.every((c) => LOOK.has(c) && !GRL.test(c))) return w;
+        const near = t.slice(Math.max(0, at - 40), at) + ' ' + t.slice(at + w.length, at + w.length + 40);
+        if (!/\p{Script=Latin}{2}/u.test(near) || /[\u0370-\u03ff\u0400-\u052f]{2}/.test(near)) return w;
+      }
+      const bad = [];
+      const out = cs.map((c, i) => {
+        if (LAT.test(c) || !LOOK.has(c)) return c;
+        // litera grecească mică e firească la marginea unui simbol (αs, TNFα, ηmax); suspectă doar între litere latine
+        if (GRL.test(c) && c !== 'ο' && !(i > 0 && i < cs.length - 1 && LAT.test(cs[i - 1]) && LAT.test(cs[i + 1]))) return c;
+        bad.push(c);
+        return LOOK.get(c);
+      });
+      if (!bad.length) return w;
+      const c = out.join('');
+      // sub 3 litere (pН, Кm) e aproape mereu tastatura: se corectează, dar nu se numără
+      if (cs.length >= 3) { homo.push({ w: c, bad }); nLet += bad.length; }
+      return c;
+    });
+    // text înlocuit masiv: se repară și cuvintele scurte făcute numai din litere false („а”, „ор”)
+    if (homo.length >= 5) clean = clean.replace(/[\p{L}\p{M}]+/gu, (w) => ([...w].every((c) => LOOK.has(c) && !GRL.test(c)) ? [...w].map((c) => LOOK.get(c)).join('') : w));
+    const words = tokenize(clean).length || 1;
+    const n = homo.length + inv.length;
+    // puține cuvinte = tastatură chirilică sau copiere din PDF/pagini web (apare și în lucrări scrise de oameni); multe = înlocuire intenționată
+    return { clean, homo, nLet, inv, nInv, n, words, share: n / words, level: !n ? 0 : (n >= 5 && n / words >= 0.005 ? 2 : 1) };
+  };
+
   // ---------- Tipare de scris AI ----------
   const lang = (T) => {
     const ro = new Set(['si', 'este', 'care', 'pentru', 'din', 'sunt', 'sau', 'mai', 'unei', 'lui', 'fost', 'acest', 'aceasta', 'cu', 'la']);
@@ -577,7 +640,7 @@ const Eng = (() => {
     return pick.map((x) => ({ q: x.q, phrase: x.phrase, phrases: x.phrases, sentence: text.slice(x.s.s, x.s.e) }));
   };
 
-  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart, terms };
+  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart, terms, hidden };
 })();
 
 </script>
@@ -667,7 +730,7 @@ const renderSources = () => {
     : '<li class="mut">Nicio sursă încă.</li>';
 };
 const addSource = (name, text, demo) => {
-  text = text.replace(/\r\n?/g, '\n');
+  text = Eng.hidden(text.replace(/\r\n?/g, '\n')).clean;
   const T = Eng.tokenize(text);
   st.sources.push({ id: st.nextId++, name, text, T, words: T.length, demo: !!demo });
   renderSources();
@@ -761,8 +824,32 @@ const makeReport = (title, r, srcs, o, text) => {
   ];
 };
 // ---------- tipare AI ----------
+// Litere înlocuite și caractere invizibile: ce s-a găsit, spus pe înțeles
+const ALF = (c) => (/[\u0370-\u03ff]/.test(c) ? 'grecesc' : /\u0585/.test(c) ? 'armenesc' : 'chirilic');
+const hidMsg = (h) => {
+  if (!h.n) return '';
+  const p = [];
+  if (h.homo.length) p.push(`${h.homo.length === 1 ? 'un cuvânt' : de(h.homo.length, 'cuvinte')} cu litere din alt alfabet`);
+  if (h.inv.length) p.push(`${h.inv.length === 1 ? 'un cuvânt' : de(h.inv.length, 'cuvinte')} cu caractere invizibile în interior`);
+  return p.join(' și ');
+};
+const hidRender = (h, any) => {
+  const el = $('#hid');
+  el.className = 'hid l' + h.level;
+  if (!any) { el.innerHTML = ''; return; }
+  if (!h.n) { el.innerHTML = '<p>Niciun cuvânt cu litere înlocuite sau cu caractere invizibile.</p>'; return; }
+  const seen = new Set(), ex = [];
+  for (const x of h.homo) if (!seen.has(x.w) && ex.length < 8) { seen.add(x.w); const c = x.bad[0]; ex.push(`<li><b>${esc(x.w)}</b>: „${esc([...new Set(x.bad)].join(', '))}” ${new Set(x.bad).size > 1 ? 'sunt litere din alfabetul' : 'e literă din alfabetul'} ${ALF(c)}</li>`); }
+  for (const w of new Set(h.inv)) if (ex.length < 12) ex.push(`<li><b>${esc(w)}</b>: are un caracter invizibil în interior</li>`);
+  el.innerHTML = `<p><b>${h.level === 2 ? 'Atenție' : 'De verificat'}: ${hidMsg(h)}</b> (din ${de(h.words, 'cuvinte')}).</p><p>${h.level === 2
+    ? 'Sunt multe pentru o simplă scăpare. Așa arată un text modificat ca să păcălească programele antiplagiat și detectoarele AI: pe ecran pare normal, dar pentru program sunt alte cuvinte. Singura explicație nevinovată obișnuită e un PDF convertit prost; compară cu documentul original.'
+    : 'Sunt puține, deci cel mai probabil o scăpare: tastatură chirilică sau text copiat dintr-un PDF ori de pe o pagină web. Se întâmplă și în lucrări scrise de oameni.'}</p><ul>${ex.join('')}</ul><p class="mut">Toate cele trei verificări s-au făcut pe textul reparat, cu literele corecte.</p>`;
+};
 const runAI = () => {
-  const text = txt.value;
+  const h = Eng.hidden(txt.value);
+  hidRender(h, !!txt.value.trim());
+  $('#hidNote').textContent = h.level === 2 ? `Atenție: textul are ${hidMsg(h)}. Vezi fila Tipare AI.` : '';
+  const text = h.clean;
   const a = Eng.ai(text);
   // la câte cuvinte apare ceva o dată, rotunjit ca să se citească ușor
   const every = (n) => { const x = a.words / n; return x >= 100 ? Math.round(x / 10) * 10 : Math.round(x); };
@@ -1224,7 +1311,7 @@ const runSearch = async (text, status) => {
   }
   for (const so of st.sources) srcs.push({ key: 'own' + so.id, origin: 'sursă încărcată', full: true, hits: 1, title: so.name, name: so.name, text: so.text, T: so.T, url: '' });
   const r = Eng.similarity(text, srcs, o);
-  st.res = { r, o, srcs, text };
+  st.res = { r, o, srcs, text, hid: Eng.hidden(txt.value) };
   const nFull = srcs.filter((s) => s.full).length;
   status.textContent = (provs.length ? `${done} fraze căutate · ` : '') + `${srcs.length} surse comparate (${nFull} cu text integral)` + (libInfo ? ' · ' + libInfo : '') + (cost ? ` · consumat din bugetul gratuit OpenAlex: cca ${cost.toFixed(3)} $ din 1 $/zi` : '') + (notes.length ? ' · ' + notes.join(' · ') : '');
   if (!srcs.length) {
@@ -1268,7 +1355,7 @@ const runSearch = async (text, status) => {
 };
 const runAll = async () => {
   if (busy) return;
-  const text = txt.value, status = $('#status');
+  const text = Eng.hidden(txt.value).clean, status = $('#status');
   if (!text.trim()) { status.textContent = 'Pune întâi textul de verificat.'; txt.focus(); return; }
   busy = true;
   $('#setDet').open = false;
@@ -1285,7 +1372,7 @@ $('#copyAll').addEventListener('click', async () => {
   if (!R) { $('#copyMsg').textContent = 'Rulează întâi verificarea.'; return; }
   const a = Eng.ai(R.text);
   const lines = makeReport('Raport de verificare: plagiat și similitudine', R.r, R.srcs, R.o, R.text)
-    .concat(['', `Tipare AI: ${a.nh} expresii tipice AI găsite (${a.per1000.toFixed(1)} la 1000 de cuvinte); frazele au între ${a.lens.length ? Math.min(...a.lens) : 0} și ${a.lens.length ? Math.max(...a.lens) : 0} de cuvinte (variație ${a.cv.toFixed(2)}); ${fmtP(a.numShare)} din fraze conțin cifre`, ...a.items.filter((i) => i.flag).map((i) => `- ${i.lab}: de ${i.hits.length} ori`)]);
+    .concat(['', `Litere înlocuite / caractere invizibile: ${R.hid ? hidMsg(R.hid) || 'niciunul' : 'niciunul'}`, `Tipare AI: ${a.nh} expresii tipice AI găsite (${a.per1000.toFixed(1)} la 1000 de cuvinte); frazele au între ${a.lens.length ? Math.min(...a.lens) : 0} și ${a.lens.length ? Math.max(...a.lens) : 0} de cuvinte (variație ${a.cv.toFixed(2)}); ${fmtP(a.numShare)} din fraze conțin cifre`, ...a.items.filter((i) => i.flag).map((i) => `- ${i.lab}: de ${i.hits.length} ori`)]);
   try { await navigator.clipboard.writeText(lines.join('\n')); $('#copyMsg').textContent = 'Copiat.'; } catch (e) { $('#copyMsg').textContent = 'Browserul n-a permis copierea.'; }
 });
 
