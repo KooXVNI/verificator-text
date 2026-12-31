@@ -1,6 +1,6 @@
 {
  "mode": "complet",
- "started": "2026-12-31T06:25:51.844Z",
+ "started": "2026-12-31T17:14:39.510Z",
  "sources": {
   "B": {
    "name": "Scientific Papers. Series B. Horticulture (USAMV București)",
@@ -1007,14 +1007,14 @@
   }
  },
  "read": {
-  "done": 54,
-  "failed": 768,
+  "done": 1,
+  "failed": 270,
   "left": 0
  },
  "index": {
-  "docs": 21264,
+  "docs": 21265,
   "terms": 154462,
-  "bytes": 11185502,
+  "bytes": 11185853,
   "perJournal": {
    "B": 1915,
    "A": 2034,
@@ -1032,12 +1032,12 @@
    "RBL": 269,
    "IA": 0,
    "TR": 2957,
-   "OR": 1948,
+   "OR": 1949,
    "TH": 1178,
    "BG": 1124,
    "PP": 86,
    "FS": 828
   }
  },
- "finished": "2026-12-31T06:44:55.032Z"
+ "finished": "2026-12-31T17:24:41.308Z"
 }
