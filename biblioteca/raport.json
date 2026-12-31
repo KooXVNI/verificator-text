@@ -1,6 +1,6 @@
 {
  "mode": "complet",
- "started": "2026-12-31T17:14:39.510Z",
+ "started": "2026-12-31T23:38:25.299Z",
  "sources": {
   "B": {
    "name": "Scientific Papers. Series B. Horticulture (USAMV București)",
@@ -1007,8 +1007,8 @@
   }
  },
  "read": {
-  "done": 1,
-  "failed": 270,
+  "done": 0,
+  "failed": 0,
   "left": 0
  },
  "index": {
@@ -1039,5 +1039,5 @@
    "FS": 828
   }
  },
- "finished": "2026-12-31T17:24:41.308Z"
+ "finished": "2026-12-31T23:43:09.865Z"
 }
