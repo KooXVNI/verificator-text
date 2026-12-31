@@ -225,6 +225,65 @@ const Eng = (() => {
     return { T, mask, total, owner, per, frags, near: nr, cov: total ? nCov / total : 0, long: total ? nLong / total : 0, nCov, nLong };
   };
 
+  // ---------- Litere înlocuite și caractere invizibile ----------
+  // Litere din alte alfabete care arată la fel ca literele latine
+  const LOOK = new Map(Object.entries({
+    а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', һ: 'h', ԁ: 'd', ԛ: 'q', ԝ: 'w', ѵ: 'v', ӏ: 'l', ӑ: 'ă',
+    А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X', І: 'I', Ј: 'J', Ѕ: 'S', Ԛ: 'Q', Ԝ: 'W', Һ: 'H', Ӑ: 'Ă',
+    т: 't', м: 'm', к: 'k', н: 'h', в: 'b',
+    ο: 'o', α: 'a', ν: 'v', ρ: 'p', υ: 'u', ι: 'i', κ: 'k', χ: 'x', γ: 'y', η: 'n', τ: 't', ϲ: 'c', ϳ: 'j',
+    Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X', օ: 'o',
+  }));
+  const LAT = /\p{Script=Latin}/u;
+  const GRL = /[αβγδεζηθικλμνξπρστυφχψω]/;
+  const INVIS = '\\u200b\\u200c\\u200d\\u2060\\u180e\\ufeff\\u2061-\\u2064';
+  const IN_WORD = new RegExp(`(?<=[\\p{L}\\p{M}])[${INVIS}]+(?=[\\p{L}\\p{M}])`, 'gu');
+
+  // Întoarce textul curățat (fără litere false și fără caractere invizibile în cuvinte) și ce a găsit.
+  const hidden = (raw) => {
+    let nInv = 0;
+    const inv = [];
+    // cratima de despărțire în silabe (soft hyphen) e normală în documente: se scoate, dar nu se numără
+    let t = raw.replace(/(?<=\p{L})\u00ad+(?=\p{L})/gu, '');
+    t = t.replace(IN_WORD, (m) => { nInv += m.length; return ''; });
+    if (nInv) {
+      const re = new RegExp(`[\\p{L}\\p{M}]+(?:[${INVIS}]+[\\p{L}\\p{M}]+)+`, 'gu');
+      for (const m of raw.replace(/\u00ad/g, '').matchAll(re)) inv.push(m[0].replace(new RegExp(`[${INVIS}]`, 'g'), ''));
+    }
+    const homo = [];
+    let nLet = 0;
+    let clean = t.replace(/[\p{L}\p{M}]+/gu, (w, at) => {
+      if (!/[\u0370-\u03ff\u0400-\u052f\u0585]/.test(w)) return w;
+      const cs = [...w];
+      const nl = cs.filter((c) => LAT.test(c)).length;
+      if (!nl) {
+        // cuvânt întreg din litere false („сор”): doar între cuvinte latine, altfel e text chirilic sau grecesc adevărat
+        if (cs.length < 3 || !cs.every((c) => LOOK.has(c) && !GRL.test(c))) return w;
+        const near = t.slice(Math.max(0, at - 40), at) + ' ' + t.slice(at + w.length, at + w.length + 40);
+        if (!/\p{Script=Latin}{2}/u.test(near) || /[\u0370-\u03ff\u0400-\u052f]{2}/.test(near)) return w;
+      }
+      const bad = [];
+      const out = cs.map((c, i) => {
+        if (LAT.test(c) || !LOOK.has(c)) return c;
+        // litera grecească mică e firească la marginea unui simbol (αs, TNFα, ηmax); suspectă doar între litere latine
+        if (GRL.test(c) && c !== 'ο' && !(i > 0 && i < cs.length - 1 && LAT.test(cs[i - 1]) && LAT.test(cs[i + 1]))) return c;
+        bad.push(c);
+        return LOOK.get(c);
+      });
+      if (!bad.length) return w;
+      const c = out.join('');
+      // sub 3 litere (pН, Кm) e aproape mereu tastatura: se corectează, dar nu se numără
+      if (cs.length >= 3) { homo.push({ w: c, bad }); nLet += bad.length; }
+      return c;
+    });
+    // text înlocuit masiv: se repară și cuvintele scurte făcute numai din litere false („а”, „ор”)
+    if (homo.length >= 5) clean = clean.replace(/[\p{L}\p{M}]+/gu, (w) => ([...w].every((c) => LOOK.has(c) && !GRL.test(c)) ? [...w].map((c) => LOOK.get(c)).join('') : w));
+    const words = tokenize(clean).length || 1;
+    const n = homo.length + inv.length;
+    // puține cuvinte = tastatură chirilică sau copiere din PDF/pagini web (apare și în lucrări scrise de oameni); multe = înlocuire intenționată
+    return { clean, homo, nLet, inv, nInv, n, words, share: n / words, level: !n ? 0 : (n >= 5 && n / words >= 0.005 ? 2 : 1) };
+  };
+
   // ---------- Tipare de scris AI ----------
   const lang = (T) => {
     const ro = new Set(['si', 'este', 'care', 'pentru', 'din', 'sunt', 'sau', 'mai', 'unei', 'lui', 'fost', 'acest', 'aceasta', 'cu', 'la']);
@@ -369,6 +428,6 @@ const Eng = (() => {
     return pick.map((x) => ({ q: x.q, phrase: x.phrase, phrases: x.phrases, sentence: text.slice(x.s.s, x.s.e) }));
   };
 
-  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart, terms };
+  return { normKeep, tokenize, sentences, similarity, ai, absText, queries, quoteSpans, bibStart, terms, hidden };
 })();
 if (typeof module !== 'undefined') module.exports = Eng;

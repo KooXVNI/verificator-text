@@ -1,0 +1,33 @@
+name: Calibrare
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['biblioteca/calibrare.mjs', '.github/workflows/calibrare.yml']
+permissions:
+  contents: write
+concurrency:
+  group: calibrare
+  cancel-in-progress: true
+jobs:
+  calibrare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - working-directory: biblioteca
+        run: npm ci --no-audit --no-fund
+      - working-directory: biblioteca
+        env:
+          BUDGET_MIN: '90'
+        run: node calibrare.mjs
+      - run: |
+          git config user.name "KooXVNI"
+          git config user.email "31535692+KooXVNI@users.noreply.github.com"
+          git add biblioteca/calibrare.json
+          git commit -m "Calibrare: cifrele pe eșantion"
+          git pull --rebase origin main
+          git push origin main
